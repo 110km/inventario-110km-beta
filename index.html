@@ -292,30 +292,69 @@ function bodyStock(body) {
 }
 
 /* ---- Ingreso / Salida ---- */
+/* ---- Proveedores frecuentes de 110km ---- */
+const PROVEEDORES_110KM = [
+  "DIPROLAB SPA", "SEGURYCEL", "DIVERSEY CHILE", "SPARTAN DE CHILE",
+  "ESSITY / TORK", "PROSEGURIDAD", "KARCHER CHILE", "SIALPRO",
+  "SODIMAC", "A&G INDUSTRIAL"
+];
+
+/* ---- Helper: Buscador insensible a mayúsculas/tildes ---- */
+const norm = s => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+
 /* ---- 1. Registrar Compra (Queda En Tránsito) ---- */
 function bodyBuy(body) {
   body.innerHTML = `
   <p class="muted sm" style="margin-top:0">Anota una orden de compra emitida. Quedará <b>En tránsito</b> hasta que la planta confirme su llegada.</p>
-  <form id="f-buy">
-    <label for="b-prod">Producto comprado</label>
-    <select id="b-prod" required>${S.products.map(p => `<option value="${esc(p.id)}">${esc(p.name)} (${esc(p.unit)})</option>`).join("")}</select>
-    <label for="b-loc">Planta / Bodega de destino</label>
-    <select id="b-loc" required>${S.locations.map(l => `<option value="${esc(l.id)}">${esc(l.name)}</option>`).join("")}</select>
+  <form id="f-buy" autocomplete="off">
+    <label for="b-prod-txt">Producto comprado (escribe para buscar)</label>
+    <input id="b-prod-txt" list="dl-prods" required placeholder="Ej: cloro, guante, bota 40...">
+    <datalist id="dl-prods">
+      ${S.products.map(p => `<option value="${esc(p.name)} (${esc(p.unit)})" data-id="${esc(p.id)}"></option>`).join("")}
+    </datalist>
+
+    <label for="b-loc-txt">Planta / Bodega de destino (escribe para buscar)</label>
+    <input id="b-loc-txt" list="dl-locs" required placeholder="Ej: cial, arrayanes, huechuraba...">
+    <datalist id="dl-locs">
+      ${S.locations.map(l => `<option value="${esc(l.name)}" data-id="${esc(l.id)}"></option>`).join("")}
+    </datalist>
+
     <label for="b-qty">Cantidad comprada</label>
     <input id="b-qty" type="number" inputmode="decimal" step="any" min="0.1" required>
-    <label for="b-sup">Proveedor</label><input id="b-sup" type="text" placeholder="Ej: Diprolab, Segurycel...">
-    <label for="b-doc">N° Orden de Compra (OC)</label><input id="b-doc" type="text" required placeholder="Ej: OC-4582">
+
+    <label for="b-sup">Proveedor (elige o escribe)</label>
+    <input id="b-sup" list="dl-sups" type="text" placeholder="Ej: Diprolab, Segurycel...">
+    <datalist id="dl-sups">
+      ${PROVEEDORES_110KM.map(s => `<option value="${esc(s)}"></option>`).join("")}
+    </datalist>
+
+    <label for="b-doc">N° Orden de Compra (OC)</label>
+    <input id="b-doc" type="text" required placeholder="Ej: OC-4582">
+
     <button class="btn" type="submit">Registrar compra en tránsito</button>
     <p class="msg" id="msg" role="status"></p>
   </form>`;
 
   document.getElementById("f-buy").addEventListener("submit", async e => {
     e.preventDefault();
+    const prodTxt = norm(document.getElementById("b-prod-txt").value);
+    const locTxt = norm(document.getElementById("b-loc-txt").value);
+
+    const prod = S.products.find(p => norm(`${p.name} (${p.unit})`) === prodTxt || norm(p.name) === prodTxt);
+    const loc = S.locations.find(l => norm(l.name) === locTxt);
+
+    if (!prod) return setMsg("Selecciona un producto válido de la lista desplegable.", "err");
+    if (!loc) return setMsg("Selecciona una planta/bodega válida de la lista.", "err");
+
     const btn = e.target.querySelector("button"); btn.disabled = true;
-    const val = id => document.getElementById(id).value.trim() || null;
     const row = {
-      product_id: val("b-prod"), location_id: val("b-loc"), kind: "in", status: "pending",
-      quantity: Number(val("b-qty")), supplier: val("b-sup"), document_ref: val("b-doc")
+      product_id: prod.id,
+      location_id: loc.id,
+      kind: "in",
+      status: "pending",
+      quantity: Number(document.getElementById("b-qty").value),
+      supplier: document.getElementById("b-sup").value.trim() || null,
+      document_ref: document.getElementById("b-doc").value.trim() || null
     };
     const { error } = await sb.from("movements").insert(row);
     btn.disabled = false;
@@ -324,10 +363,14 @@ function bodyBuy(body) {
   });
 }
 
-/* ---- 2. Confirmar Llegada en Planta ---- */
-/* ---- 2. Confirmar Llegada en Planta ---- */
+/* ---- 2. Confirmar Llegada en Planta (con filtro por sucursal) ---- */
 function bodyArrive(body) {
-  const pending = S.movs.filter(m => m.kind === "in" && m.status === "pending");
+  const filterLoc = S.arriveLoc || "";
+  const allPending = S.movs.filter(m => m.kind === "in" && m.status === "pending");
+  const pending = filterLoc
+    ? allPending.filter(m => norm((m.locations || {}).name).includes(norm(filterLoc)))
+    : allPending;
+
   const pendingHTML = pending.length ? pending.map(m => `
     <article class="card" style="flex-direction:column;align-items:stretch;border-left:4px solid var(--accent)">
       <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">
@@ -340,12 +383,18 @@ function bodyArrive(body) {
       </div>
       <div style="display:flex;gap:8px;margin-top:8px">
         <input type="text" placeholder="N° Factura o Guía" data-inv="${esc(m.id)}" style="height:40px;font-size:14px">
-        <button class="btn" style="height:40px;margin-top:0;padding:0 14px;font-size:13px;width:auto;white-space:nowrap" data-confirm="${esc(m.id)}">Confirmar llegada</button>
+        <button class="btn" type="button" style="height:40px;margin-top:0;padding:0 14px;font-size:13px;width:auto;white-space:nowrap" data-confirm="${esc(m.id)}">Confirmar llegada</button>
       </div>
-    </article>`).join("") : `<p class="empty" style="padding:16px 0">No hay compras pendientes de llegada.</p>`;
+    </article>`).join("") : `<p class="empty" style="padding:16px 0">No hay pedidos pendientes para esta búsqueda.</p>`;
 
   body.innerHTML = `
-    <h3 style="margin:0 0 8px;font-size:15px">Pedidos en tránsito (${pending.length})</h3>
+    <label for="arr-loc" style="margin-top:0">Filtrar por planta / sucursal</label>
+    <input id="arr-loc" list="dl-arr-locs" type="search" placeholder="Todas las plantas (escribe para filtrar)..." value="${esc(filterLoc)}">
+    <datalist id="dl-arr-locs">
+      ${S.locations.map(l => `<option value="${esc(l.name)}"></option>`).join("")}
+    </datalist>
+
+    <h3 style="margin:14px 0 8px;font-size:15px">Pedidos en tránsito (${pending.length})</h3>
     <div id="pending-list">${pendingHTML}</div>
     <p class="msg" id="msg" role="status"></p>
     <details class="add"><summary>+ Registrar llegada directa (sin OC previa)</summary>
@@ -353,6 +402,13 @@ function bodyArrive(body) {
     </details>`;
 
   bodyMove(document.getElementById("direct-in"), "in");
+
+  document.getElementById("arr-loc").addEventListener("input", e => {
+    S.arriveLoc = e.target.value;
+    bodyArrive(body);
+    const inp = document.getElementById("arr-loc");
+    inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length);
+  });
 
   document.getElementById("pending-list").addEventListener("click", async e => {
     const b = e.target.closest("button[data-confirm]"); if (!b) return;
@@ -364,12 +420,20 @@ function bodyArrive(body) {
       return setMsg("Ingresa el N° de Factura o Guía antes de confirmar.", "err");
     }
     b.disabled = true; b.textContent = "Confirmando…";
-    const { error } = await sb.from("movements").update({ status: "received", invoice_ref }).eq("id", id);
-    if (error) { b.disabled = false; b.textContent = "Confirmar llegada"; return setMsg(error.message, "err"); }
-    await loadAll(); renderBody(); setMsg("¡Llegada confirmada con factura y sumada al stock!", "ok");
+    const { data, error } = await sb.from("movements")
+      .update({ status: "received", invoice_ref })
+      .eq("id", id)
+      .select();
+
+    if (error || !data || !data.length) {
+      b.disabled = false; b.textContent = "Confirmar llegada";
+      return setMsg("Error al confirmar (revisa permisos UPDATE): " + (error ? error.message : "Sin cambios"), "err");
+    }
+    await loadAll();
+    renderBody();
+    setMsg("¡Llegada confirmada con factura y sumada al stock!", "ok");
   });
 }
-
 
 /* ---- 3. Llegada directa ---- */
 function bodyMove(body, kind) {
