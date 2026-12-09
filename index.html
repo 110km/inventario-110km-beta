@@ -573,7 +573,7 @@ function exportMovsCSV() {
     const diff = isPending ? 0 : (rec - exp);
 
     let control = "Pendiente de llegada";
-    let bg = "#FEF3C7", fg = "#92400E"; // Amarillo (En tránsito)
+    let bg = "#FEF3C7", fg = "#92400E";
 
     if (!isPending) {
       if (!m.document_ref) {
@@ -581,13 +581,13 @@ function exportMovsCSV() {
         bg = "#F3F4F6"; fg = "#374151";
       } else if (!m.invoice_ref) {
         control = "⚠️ Falta N° Factura";
-        bg = "#FEE2E2"; fg = "#B91C1C"; // Rojo
+        bg = "#FEE2E2"; fg = "#B91C1C";
       } else if (diff !== 0) {
         control = `⚠️ DISCREPANCIA (${diff > 0 ? "+" : ""}${diff})`;
-        bg = "#FEE2E2"; fg = "#B91C1C"; // Rojo
+        bg = "#FEE2E2"; fg = "#B91C1C";
       } else {
         control = "✅ OK (Cuadra perfecto)";
-        bg = "#DCFCE7"; fg = "#166534"; // Verde
+        bg = "#DCFCE7"; fg = "#166534";
       }
     }
 
@@ -600,6 +600,7 @@ function exportMovsCSV() {
       <td style="text-align:right">${isPending ? 0 : rec}</td>
       <td style="text-align:right;font-weight:bold;color:${diff !== 0 ? "#B91C1C" : "#111827"}">${diff}</td>
       <td style="background:${bg};color:${fg};font-weight:bold">${control}</td>
+      <td>${esc(m.note || "")}</td>
       <td>${esc((m.products || {}).unit || "")}</td>
       <td>${esc(m.supplier || "")}</td>
       <td>${esc(m.document_ref || "")}</td>
@@ -623,6 +624,7 @@ function exportMovsCSV() {
             <th>Cant. Recibida</th>
             <th>Diferencia</th>
             <th>Control OC vs Factura</th>
+            <th>Observación / Justificación</th>
             <th>Unidad</th>
             <th>Proveedor</th>
             <th>N° OC</th>
@@ -640,6 +642,34 @@ function exportMovsCSV() {
   a.href = URL.createObjectURL(blob);
   a.download = `control_compras_110km_${new Date().toISOString().slice(0, 10)}.xls`;
   a.click();
+}
+
+/* ---- Historial ---- */
+function bodyHist(body) {
+  if (!S.movs.length) { body.innerHTML = `<p class="empty">Todavía no hay movimientos.</p>`; return; }
+  body.innerHTML = `
+    <button class="btn" type="button" id="btn-excel" style="margin:0 0 12px;background:#15803D">⬇ Descargar Excel (Control OC vs Factura)</button>
+    ${S.movs.map(m => {
+      const isPending = m.status === "pending";
+      const exp = m.expected_qty != null ? Number(m.expected_qty) : Number(m.quantity);
+      const diff = Number(m.quantity) - exp;
+      const hasDiff = !isPending && diff !== 0;
+      const badge = isPending ? '<span class="pill warn">En tránsito</span>' : (hasDiff ? `<span class="pill bad">Diferencia (${diff > 0 ? "+" : ""}${diff})</span>` : '');
+      const docInfo = [
+        m.document_ref ? "OC: " + esc(m.document_ref) : "",
+        m.invoice_ref ? "Fact/Guía: " + esc(m.invoice_ref) : ""
+      ].filter(Boolean).join(" · ");
+      const detail = isPending
+        ? `Compra en tránsito a ${esc((m.locations || {}).name)}${docInfo ? " · " + docInfo : ""}`
+        : `Llegó a ${esc((m.locations || {}).name)}${m.supplier ? " · " + esc(m.supplier) : ""}${docInfo ? " · " + docInfo : ""}`;
+      return `<article class="card mov"><div class="dot in">${svg("in", 20)}</div>
+        <div class="body"><div class="name">${esc((m.products || {}).name)} ${badge}</div><div class="muted sm">${detail}</div>
+        ${m.note ? `<div class="sm" style="color:#B91C1C;font-weight:600;margin-top:2px">Motivo: ${esc(m.note)}</div>` : ""}
+        <div class="muted sm">${esc(m.user_email)} · ${esc(new Date(m.created_at).toLocaleString("es-CL", { dateStyle: "short", timeStyle: "short" }))}</div></div>
+        <div class="amt in">${isPending ? "" : "+"}${fmt(m.quantity)}</div></article>`;
+    }).join("")}`;
+
+  document.getElementById("btn-excel").addEventListener("click", exportMovsCSV);
 }
 
 /* ---- Historial ---- */
