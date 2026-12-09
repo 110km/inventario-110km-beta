@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inventario 110km</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#C2410C">
+<style>
+:root{--bg:#F6F5F1;--ink:#16181D;--muted:#5B6068;--line:#E2DFD6;--field:#C9C5B8;--accent:#C2410C;--ok:#166534;--okbg:#E3F4E8;--warn:#92400E;--warnbg:#FEF3C7;--bad:#B91C1C;--badbg:#FBE6E6}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.4}
+#app{max-width:520px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column}
+header{display:flex;justify-content:space-between;align-items:center;padding:20px 20px 8px}
+h1{margin:0;font-size:26px;letter-spacing:-.02em}
+section{flex:1;padding:8px 20px 96px}
+nav{position:fixed;bottom:0;left:0;right:0;max-width:520px;margin:0 auto;height:68px;background:#fff;border-top:1px solid var(--line);display:flex}
+nav button{flex:1;border:0;background:none;font:inherit;font-size:12px;font-weight:600;color:var(--muted);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;cursor:pointer}
+nav button.on{color:var(--accent)}
+label{display:block;margin:14px 0 6px;font-size:14px;font-weight:600}
+input,select{width:100%;height:48px;border:1.5px solid var(--field);border-radius:12px;padding:0 14px;font:inherit;font-size:16px;background:#fff;color:var(--ink)}
+input:focus,select:focus,button:focus-visible,summary:focus-visible{outline:3px solid #F4B183;outline-offset:1px}
+.btn{width:100%;height:52px;margin-top:18px;border:0;border-radius:12px;background:var(--accent);color:#fff;font:inherit;font-size:16px;font-weight:600;cursor:pointer}
+.btn:disabled{opacity:.6}
+.link{border:0;background:none;color:var(--muted);font:inherit;font-size:14px;font-weight:600;cursor:pointer;padding:8px}
+.muted{color:var(--muted)}.sm{font-size:13px}
+.msg{min-height:20px;margin:12px 0 0;font-size:14px;font-weight:600}
+.msg.err{color:var(--bad)}.msg.ok{color:var(--ok)}
+.card{display:flex;justify-content:space-between;align-items:center;gap:12px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-top:10px}
+.name{font-size:16px;font-weight:600}
+.right{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex-shrink:0}
+.qty{font-size:20px;font-weight:700}.unit{font-size:13px;font-weight:500;color:var(--muted)}
+.pill{font-size:12px;font-weight:600;border-radius:999px;padding:3px 8px}
+.pill.ok{color:var(--ok);background:var(--okbg)}.pill.warn{color:var(--warn);background:var(--warnbg)}.pill.bad{color:var(--bad);background:var(--badbg)}
+.empty{text-align:center;color:var(--muted);padding:32px 8px}
+.login{padding:48px 24px}
+.logo{width:44px;height:44px;border-radius:11px;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;margin-bottom:40px}
+details.add{margin-top:20px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:4px 16px 16px}
+details.add summary{cursor:pointer;font-weight:600;padding:12px 0}
+.mov{display:flex;align-items:center;gap:12px}
+.dot{width:40px;height:40px;border-radius:999px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.dot.in{background:var(--okbg);color:var(--ok)}.dot.out{background:var(--badbg);color:var(--bad)}
+.mov .body{flex:1;min-width:0}
+.mov .amt{font-size:18px;font-weight:700}.amt.in{color:var(--ok)}.amt.out{color:var(--bad)}
+.box{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;margin:24px 20px}
+code{background:#ECE9DF;padding:1px 5px;border-radius:5px}
+.scan{width:100%;height:52px;margin-top:4px;border:2px dashed var(--accent);color:var(--accent);background:#fff;border-radius:12px;font:inherit;font-size:16px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px}
+#reader{display:none;margin-top:12px;border-radius:12px;overflow:hidden;background:#000}
+.qrbtn{border:1px solid var(--field);background:#fff;border-radius:8px;font:inherit;font-size:12px;font-weight:600;padding:4px 8px;cursor:pointer;color:var(--muted)}
+dialog{border:0;border-radius:16px;padding:20px;text-align:center;max-width:320px;width:90%}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.4/build/qrcode.min.js"></script>
+<script src="config.js"></script>
+<script>
+"use strict";
+
+/* ---------- utilidades ---------- */
+const $app = document.getElementById("app");
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const fmt = n => new Intl.NumberFormat("es-CL", { maximumFractionDigits: 2 }).format(Number(n) || 0);
+const UNITS = ["unid.", "pares", "rollos", "cajas", "paquetes", "bidones", "litros", "kg"];
+const ICON = {
+  stock: '<path d="M3 7l9-4 9 4-9 4-9-4z"/><path d="M3 7v10l9 4 9-4V7"/><path d="M12 11v10"/>',
+  in: '<path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 19h16"/>',
+  out: '<path d="M12 15V3"/><path d="M7 8l5-5 5 5"/><path d="M4 19h16"/>',
+  hist: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'
+};
+const svg = (k, s = 24) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>`;
+function setMsg(text, kind, id = "msg") {
+  const el = document.getElementById(id);
+  if (el) { el.textContent = text || ""; el.className = "msg" + (kind ? " " + kind : ""); }
+}
+
+/* ---------- configuración ---------- */
+const cfg = window.CONFIG || {};
+const configured = cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY && !String(cfg.SUPABASE_URL).startsWith("PEGA_");
+if (!configured) {
+  $app.innerHTML = `<div class="box"><h1>Falta configurar</h1><p>Abre el archivo <code>config.js</code> y pega tu <b>Project URL</b> y tu clave <b>anon</b> de Supabase.</p></div>`;
+  throw new Error("Falta configurar config.js");
+}
+const sb = supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY);
+
+/* ---------- estado ---------- */
+const S = {
+  user: null, allowed: null, booted: false,
+  loginStep: "email", email: "",
+  tab: "stock", filter: "",
+  products: [], locations: [], stock: [], movs: [],
+  channel: null
+};
+const TITLES = { stock: "Stock", in: "Registrar ingreso", out: "Registrar salida", hist: "Movimientos" };
+const locName = id => (S.locations.find(l => l.id === id) || {}).name || "—";
+
+/* ---------- datos ---------- */
+async function loadAll() {
+  const [p, l, s, m] = await Promise.all([
+    sb.from("products").select("*").eq("active", true).order("name"),
+    sb.from("locations").select("*").order("name"),
+    sb.from("stock_by_location").select("*"),
+    sb.from("movements").select("*, products(name,unit), locations(name)").order("created_at", { ascending: false }).limit(60)
+  ]);
+  const err = p.error || l.error || s.error || m.error;
+  if (err) { console.error(err); setMsg("No se pudieron cargar los datos: " + err.message, "err"); }
+  S.products = p.data || []; S.locations = l.data || []; S.stock = s.data || []; S.movs = m.data || [];
+}
+function subscribe() {
+  if (S.channel) sb.removeChannel(S.channel);
+  S.channel = sb.channel("movimientos")
+    .on("postgres_changes", { event: "*", schema: "public", table: "movements" }, async () => {
+      await loadAll();
+      if (S.tab === "stock" || S.tab === "hist") renderBody();   // no pisa un formulario a medio llenar
+    })
+    .subscribe();
+}
+
+/* ---------- sesión ---------- */
+async function onSession(session) {
+  const u = session && session.user ? session.user : null;
+  if (S.booted && (u ? u.id : null) === (S.user ? S.user.id : null)) return;
+  S.booted = true; S.user = u;
+  if (!u) { S.allowed = null; S.loginStep = "email"; if (S.channel) { sb.removeChannel(S.channel); S.channel = null; } render(); return; }
+  const { data, error } = await sb.rpc("is_allowed");
+  S.allowed = !error && data === true;
+  if (S.allowed) { await loadAll(); subscribe(); }
+  render();
+}
+
+/* ---------- pantallas ---------- */
+function render() {
+  if (!S.user) return renderLogin();
+  if (S.allowed === false) return renderDenied();
+  renderApp();
+}
+
+function renderLogin() {
+  const emailStep = S.loginStep === "email";
+  $app.innerHTML = `
+  <main class="login">
+    <div class="logo">${svg("stock", 26)}</div>
+    <h1>Inventario</h1>
+    <p class="muted">Entra con tu correo de la empresa para ver el stock y registrar entradas y salidas.</p>
+    ${emailStep ? `
+    <form id="f-email">
+      <label for="email">Correo de la empresa</label>
+      <input id="email" type="email" required autocomplete="email" value="${esc(S.email)}">
+      <button class="btn" type="submit">Enviar acceso a mi correo</button>
+    </form>` : `
+    <form id="f-code">
+      <p class="muted">Te enviamos un correo a <b>${esc(S.email)}</b> (revisa también spam). Si trae un <b>enlace</b>, ábrelo en este mismo navegador y entrarás solo. Si trae un <b>código</b>, escríbelo aquí.</p>
+      <label for="code">Código (si el correo lo trae)</label>
+      <input id="code" type="text" inputmode="numeric" autocomplete="one-time-code" required>
+      <button class="btn" type="submit">Entrar con el código</button>
+      <button class="link" type="button" id="back">Cambiar correo</button>
+    </form>`}
+    <p class="msg" id="msg" role="status"></p>
+  </main>`;
+
+  const fe = document.getElementById("f-email");
+  if (fe) fe.addEventListener("submit", async e => {
+    e.preventDefault();
+    const btn = fe.querySelector("button"); btn.disabled = true; setMsg("Enviando…");
+    const email = document.getElementById("email").value.trim().toLowerCase();
+    const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: true, emailRedirectTo: location.origin + location.pathname } });
+    btn.disabled = false;
+    if (error) return setMsg("No se pudo enviar el código: " + error.message, "err");
+    S.email = email; S.loginStep = "code"; renderLogin();
+  });
+  const fc = document.getElementById("f-code");
+  if (fc) {
+    fc.addEventListener("submit", async e => {
+      e.preventDefault();
+      const btn = fc.querySelector("button[type=submit]"); btn.disabled = true; setMsg("Verificando…");
+      const token = document.getElementById("code").value.trim();
+      const { error } = await sb.auth.verifyOtp({ email: S.email, token, type: "email" });
+      btn.disabled = false;
+      if (error) setMsg("Código incorrecto o vencido: " + error.message, "err");
+    });
+    document.getElementById("back").addEventListener("click", () => { S.loginStep = "email"; renderLogin(); });
+  }
+}
+
+function renderDenied() {
+  $app.innerHTML = `<main class="login"><div class="logo">${svg("stock", 26)}</div><h1>Sin acceso</h1>
+  <p class="muted">El correo <b>${esc(S.user.email)}</b> no está autorizado para usar este inventario. Usa tu correo de la empresa.</p>
+  <button class="btn" id="out">Salir</button></main>`;
+  document.getElementById("out").addEventListener("click", () => sb.auth.signOut());
+}
+
+function renderApp() {
+  const tabs = [["stock", "Stock"], ["in", "Ingreso"], ["out", "Salida"], ["hist", "Historial"]];
+  $app.innerHTML = `
+  <header><h1 id="title"></h1><button class="link" id="out">Salir</button></header>
+  <section id="body"></section>
+  <nav aria-label="Secciones">${tabs.map(([k, t]) =>
+    `<button data-tab="${k}" class="${S.tab === k ? "on" : ""}" ${S.tab === k ? 'aria-current="page"' : ""}>${svg(k === "hist" ? "hist" : k)}${t}</button>`).join("")}</nav>`;
+  document.getElementById("out").addEventListener("click", () => sb.auth.signOut());
+  document.querySelectorAll("nav button").forEach(b => b.addEventListener("click", () => { S.tab = b.dataset.tab; renderApp(); }));
+  renderBody();
+}
+
+function renderBody() {
+  stopScan();
+  const body = document.getElementById("body"); if (!body) return;
+  document.getElementById("title").textContent = TITLES[S.tab];
+  if (S.tab === "stock") bodyStock(body);
+  else if (S.tab === "hist") bodyHist(body);
+  else bodyMove(body, S.tab);
+}
+
+/* ---- Stock ---- */
+function totals() {
+  const t = {};
+  S.stock.forEach(r => { const x = t[r.product_id] || (t[r.product_id] = { total: 0, loc: [] }); x.total += Number(r.qty); x.loc.push(r); });
+  return t;
+}
+function stockListHTML() {
+  if (!S.products.length) return `<p class="empty">Aún no hay productos. Agrega el primero más abajo.</p>`;
+  const f = S.filter.trim().toLowerCase(), t = totals();
+  const items = S.products.filter(p => !f || p.name.toLowerCase().includes(f) || (p.sku || "").toLowerCase().includes(f));
+  if (!items.length) return `<p class="empty">Sin resultados.</p>`;
+  return items.map(p => {
+    const info = t[p.id] || { total: 0, loc: [] };
+    const min = Number(p.min_stock) || 0;
+    const pill = info.total <= 0 ? ["bad", "Sin stock"] : (min > 0 && info.total <= min ? ["warn", "Bajo el mínimo"] : ["ok", "En stock"]);
+    const locs = info.loc.filter(r => Number(r.qty) !== 0).map(r => `${esc(locName(r.location_id))}: ${fmt(r.qty)}`).join(" · ");
+    return `<article class="card"><div><div class="name">${esc(p.name)}</div><div class="muted sm">${locs || "Sin movimientos"}</div></div>
+      <div class="right"><div class="qty">${fmt(info.total)} <span class="unit">${esc(p.unit)}</span></div><span class="pill ${pill[0]}">${pill[1]}</span><button class="qrbtn" type="button" data-qr="${esc(p.id)}">Ver QR</button></div></article>`;
+  }).join("");
+}
+function bodyStock(body) {
+  body.innerHTML = `
+    <label for="q" class="muted" style="margin-top:0">Buscar</label>
+    <input id="q" type="search" placeholder="Nombre o código" value="${esc(S.filter)}">
+    <div id="list">${stockListHTML()}</div>
+    <details class="add"><summary>+ Agregar producto</summary>
+      <form id="f-prod">
+        <label for="p-name">Nombre</label><input id="p-name" type="text" required>
+        <label for="p-sku">Código interno (opcional)</label><input id="p-sku" type="text">
+        <label for="p-unit">Unidad</label><select id="p-unit">${UNITS.map(u => `<option>${esc(u)}</option>`).join("")}</select>
+        <label for="p-min">Stock mínimo (para avisar cuando falte)</label><input id="p-min" type="number" inputmode="decimal" step="any" min="0" value="0">
+        <button class="btn" type="submit">Guardar producto</button>
+        <p class="msg" id="msg" role="status"></p>
+      </form>
+    </details>
+    <details class="add"><summary>+ Agregar bodega</summary>
+      <form id="f-loc">
+        <label for="l-name">Nombre de la bodega</label><input id="l-name" type="text" required>
+        <button class="btn" type="submit">Guardar bodega</button>
+        <p class="msg" id="msg2" role="status"></p>
+      </form>
+    </details>`;
+  document.getElementById("q").addEventListener("input", e => { S.filter = e.target.value; document.getElementById("list").innerHTML = stockListHTML(); });
+  document.getElementById("list").addEventListener("click", e => {
+    const b = e.target.closest("button[data-qr]"); if (!b) return;
+    const p = S.products.find(x => x.id === b.dataset.qr); if (p) showQR(p);
+  });
+  document.getElementById("f-prod").addEventListener("submit", async e => {
+    e.preventDefault();
+    const row = {
+      name: document.getElementById("p-name").value.trim(),
+      sku: document.getElementById("p-sku").value.trim() || null,
+      unit: document.getElementById("p-unit").value,
+      min_stock: Number(document.getElementById("p-min").value) || 0
+    };
+    const { error } = await sb.from("products").insert(row);
+    if (error) return setMsg("No se pudo guardar: " + error.message, "err");
+    await loadAll(); renderBody();
+  });
+  document.getElementById("f-loc").addEventListener("submit", async e => {
+    e.preventDefault();
+    const { error } = await sb.from("locations").insert({ name: document.getElementById("l-name").value.trim() });
+    const el = document.getElementById("msg2");
+    if (error) { el.textContent = "No se pudo guardar: " + error.message; el.className = "msg err"; return; }
+    await loadAll(); renderBody();
+  });
+}
+
+/* ---- Ingreso / Salida ---- */
+function bodyMove(body, kind) {
+  const isIn = kind === "in";
+  if (!S.products.length || !S.locations.length) {
+    body.innerHTML = `<p class="empty">Primero agrega al menos un producto y una bodega en la pestaña Stock.</p>`; return;
+  }
+  body.innerHTML = `
+  <form id="f-mov">
+    <button class="scan" type="button" id="scan-btn">${svg("stock", 20)} Escanear código con la cámara</button>
+    <div id="reader"></div>
+    <p class="msg" id="scanmsg" role="status"></p>
+    <label for="m-prod">Producto</label>
+    <select id="m-prod" required>${S.products.map(p => `<option value="${esc(p.id)}">${esc(p.name)} (${esc(p.unit)})</option>`).join("")}</select>
+    <label for="m-loc">${isIn ? "Bodega de destino" : "Bodega de origen"}</label>
+    <select id="m-loc" required>${S.locations.map(l => `<option value="${esc(l.id)}">${esc(l.name)}</option>`).join("")}</select>
+    <label for="m-qty">Cantidad ${isIn ? "recibida" : "que sale"}</label>
+    <input id="m-qty" type="number" inputmode="decimal" step="any" min="0" required>
+    ${isIn ? `
+    <label for="m-sup">Proveedor</label><input id="m-sup" type="text">
+    <label for="m-doc">N° de factura, guía u orden de compra</label><input id="m-doc" type="text">` : `
+    <label for="m-dest">Destino (obra, cliente o área)</label><input id="m-dest" type="text" required>`}
+    <label for="m-note">Nota (opcional)</label><input id="m-note" type="text">
+    <button class="btn" type="submit">${isIn ? "Confirmar ingreso" : "Confirmar salida"}</button>
+    <p class="msg" id="msg" role="status"></p>
+  </form>`;
+  document.getElementById("scan-btn").addEventListener("click", () => {
+    if (scanner) return stopScan();
+    setMsg("", "", "scanmsg");
+    startScan(text => {
+      const p = findByCode(text);
+      if (!p) return setMsg("Código no registrado: " + text, "err", "scanmsg");
+      document.getElementById("m-prod").value = p.id;
+      setMsg("Producto: " + p.name, "ok", "scanmsg");
+      document.getElementById("m-qty").focus();
+    });
+  });
+  document.getElementById("f-mov").addEventListener("submit", async e => {
+    e.preventDefault();
+    const btn = e.target.querySelector("button"); btn.disabled = true;
+    const val = id => { const el = document.getElementById(id); return el ? el.value.trim() || null : null; };
+    const row = {
+      product_id: val("m-prod"), location_id: val("m-loc"), kind,
+      quantity: Number(val("m-qty")),
+      supplier: val("m-sup"), document_ref: val("m-doc"), destination: val("m-dest"), note: val("m-note")
+    };
+    const { error } = await sb.from("movements").insert(row);
+    btn.disabled = false;
+    if (error) return setMsg(error.message, "err");
+    await loadAll(); bodyMove(body, kind); setMsg("Listo, quedó registrado.", "ok");
+  });
+}
+
+/* ---- Escáner y etiquetas QR ---- */
+let scanner = null;
+const findByCode = text => {
+  const t = String(text).trim().toLowerCase();
+  return S.products.find(p => (p.sku || "").toLowerCase() === t || p.id.toLowerCase() === t);
+};
+async function stopScan() {
+  const s = scanner; scanner = null;
+  if (s) { try { await s.stop(); s.clear(); } catch (e) { /* ya estaba detenido */ } }
+  const r = document.getElementById("reader"); if (r) r.style.display = "none";
+}
+async function startScan(onCode) {
+  if (typeof Html5Qrcode === "undefined") return setMsg("No se pudo cargar el escáner. Revisa tu conexión.", "err", "scanmsg");
+  const box = document.getElementById("reader"); box.style.display = "block";
+  const s = new Html5Qrcode("reader"); scanner = s;
+  try {
+    await s.start({ facingMode: "environment" }, { fps: 10, qrbox: { width: 240, height: 240 } },
+      async text => { if (scanner !== s) return; await stopScan(); onCode(text); }, () => {});
+  } catch (e) {
+    scanner = null; box.style.display = "none";
+    setMsg("No se pudo abrir la cámara. Permite el acceso a la cámara en el navegador.", "err", "scanmsg");
+  }
+}
+async function showQR(p) {
+  if (typeof QRCode === "undefined") { alert("No se pudo cargar el generador de QR."); return; }
+  const code = p.sku || p.id;
+  const url = await QRCode.toDataURL(code, { width: 300, margin: 2 });
+  let d = document.getElementById("qrdlg");
+  if (!d) { d = document.createElement("dialog"); d.id = "qrdlg"; document.body.appendChild(d); }
+  d.innerHTML = `<h2 style="margin:0 0 8px;font-size:18px">${esc(p.name)}</h2>
+    <img src="${url}" width="240" height="240" alt="Código QR de ${esc(p.name)}">
+    <p class="muted sm" style="word-break:break-all">${esc(code)}</p>
+    <button class="btn" type="button" id="qr-print">Imprimir etiqueta</button>
+    <button class="link" type="button" id="qr-close">Cerrar</button>`;
+  d.showModal();
+  document.getElementById("qr-close").addEventListener("click", () => d.close());
+  document.getElementById("qr-print").addEventListener("click", () => {
+    const w = window.open("", "_blank"); if (!w) return;
+    w.document.write(`<title>${esc(p.name)}</title><body style="font-family:sans-serif;text-align:center;margin:24px"><img src="${url}" width="260" height="260"><h2>${esc(p.name)}</h2><p style="font-size:12px;word-break:break-all">${esc(code)}</p></body>`);
+    w.document.close(); w.focus(); setTimeout(() => w.print(), 300);
+  });
+}
+
+/* ---- Historial ---- */
+function bodyHist(body) {
+  if (!S.movs.length) { body.innerHTML = `<p class="empty">Todavía no hay movimientos.</p>`; return; }
+  body.innerHTML = S.movs.map(m => {
+    const isIn = m.kind === "in";
+    const detail = isIn
+      ? `Entró a ${esc((m.locations || {}).name)}${m.supplier ? " · " + esc(m.supplier) : ""}${m.document_ref ? " · Doc. " + esc(m.document_ref) : ""}`
+      : `Salió de ${esc((m.locations || {}).name)}${m.destination ? " · Destino: " + esc(m.destination) : ""}`;
+    return `<article class="card mov"><div class="dot ${m.kind}">${svg(isIn ? "in" : "out", 20)}</div>
+      <div class="body"><div class="name">${esc((m.products || {}).name)}</div><div class="muted sm">${detail}</div>
+      <div class="muted sm">${esc(m.user_email)} · ${esc(new Date(m.created_at).toLocaleString("es-CL", { dateStyle: "short", timeStyle: "short" }))}</div></div>
+      <div class="amt ${m.kind}">${isIn ? "+" : "−"}${fmt(m.quantity)}</div></article>`;
+  }).join("");
+}
+
+/* ---------- arranque ---------- */
+(async function boot() {
+  const { data } = await sb.auth.getSession();
+  await onSession(data.session);
+  sb.auth.onAuthStateChange((_ev, session) => { setTimeout(() => onSession(session), 0); });
+})();
+</script>
+</body>
+</html>
