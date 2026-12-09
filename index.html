@@ -325,18 +325,22 @@ function bodyBuy(body) {
 }
 
 /* ---- 2. Confirmar Llegada en Planta ---- */
+/* ---- 2. Confirmar Llegada en Planta ---- */
 function bodyArrive(body) {
   const pending = S.movs.filter(m => m.kind === "in" && m.status === "pending");
   const pendingHTML = pending.length ? pending.map(m => `
-    <article class="card" style="border-left:4px solid var(--accent)">
-      <div>
-        <div class="name">${esc((m.products || {}).name)}</div>
-        <div class="muted sm">Destino: <b>${esc((m.locations || {}).name)}</b> · ${esc(m.document_ref || "Sin OC")}</div>
-        <div class="muted sm">${m.supplier ? esc(m.supplier) + " · " : ""}${fmt(m.quantity)} ${esc((m.products || {}).unit)}</div>
-      </div>
-      <div class="right">
+    <article class="card" style="flex-direction:column;align-items:stretch;border-left:4px solid var(--accent)">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">
+        <div>
+          <div class="name">${esc((m.products || {}).name)}</div>
+          <div class="muted sm">Destino: <b>${esc((m.locations || {}).name)}</b> · ${esc(m.document_ref || "Sin OC")}</div>
+          <div class="muted sm">${m.supplier ? esc(m.supplier) + " · " : ""}${fmt(m.quantity)} ${esc((m.products || {}).unit)}</div>
+        </div>
         <span class="pill warn">En tránsito</span>
-        <button class="btn" style="height:36px;margin-top:4px;padding:0 12px;font-size:13px" data-confirm="${esc(m.id)}">Confirmar llegada</button>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <input type="text" placeholder="N° Factura o Guía" data-inv="${esc(m.id)}" style="height:40px;font-size:14px">
+        <button class="btn" style="height:40px;margin-top:0;padding:0 14px;font-size:13px;width:auto;white-space:nowrap" data-confirm="${esc(m.id)}">Confirmar llegada</button>
       </div>
     </article>`).join("") : `<p class="empty" style="padding:16px 0">No hay compras pendientes de llegada.</p>`;
 
@@ -352,12 +356,20 @@ function bodyArrive(body) {
 
   document.getElementById("pending-list").addEventListener("click", async e => {
     const b = e.target.closest("button[data-confirm]"); if (!b) return;
+    const id = b.dataset.confirm;
+    const invInput = document.querySelector(`input[data-inv="${id}"]`);
+    const invoice_ref = invInput ? invInput.value.trim() || null : null;
+    if (!invoice_ref) {
+      invInput.focus();
+      return setMsg("Ingresa el N° de Factura o Guía antes de confirmar.", "err");
+    }
     b.disabled = true; b.textContent = "Confirmando…";
-    const { error } = await sb.from("movements").update({ status: "received" }).eq("id", b.dataset.confirm);
-    if (error) { b.disabled = false; return setMsg(error.message, "err"); }
-    await loadAll(); renderBody(); setMsg("¡Llegada confirmada y sumada al stock!", "ok");
+    const { error } = await sb.from("movements").update({ status: "received", invoice_ref }).eq("id", id);
+    if (error) { b.disabled = false; b.textContent = "Confirmar llegada"; return setMsg(error.message, "err"); }
+    await loadAll(); renderBody(); setMsg("¡Llegada confirmada con factura y sumada al stock!", "ok");
   });
 }
+
 
 /* ---- 3. Llegada directa ---- */
 function bodyMove(body, kind) {
@@ -448,11 +460,10 @@ async function showQR(p) {
   });
 }
 
-/* ---- Historial ---- */
 /* ---- Exportar a Excel (CSV) ---- */
 function exportMovsCSV() {
   if (!S.movs.length) return alert("No hay movimientos para descargar.");
-  const headers = ["Fecha", "Estado", "Producto", "Planta / Bodega", "Cantidad", "Unidad", "Proveedor", "N° OC / Documento", "Usuario"];
+  const headers = ["Fecha", "Estado", "Producto", "Planta / Bodega", "Cantidad", "Unidad", "Proveedor", "N° OC", "N° Factura / Guía", "Usuario"];
   const rows = S.movs.map(m => [
     new Date(m.created_at).toLocaleString("es-CL"),
     m.status === "pending" ? "En tránsito" : "Recibido",
@@ -462,6 +473,7 @@ function exportMovsCSV() {
     (m.products || {}).unit || "",
     m.supplier || "",
     m.document_ref || "",
+    m.invoice_ref || "",
     m.user_email || ""
   ]);
   const csv = "\uFEFF" + [headers, ...rows]
@@ -482,9 +494,13 @@ function bodyHist(body) {
     <button class="btn" type="button" id="btn-excel" style="margin:0 0 12px;background:#15803D">⬇ Descargar Excel de movimientos</button>
     ${S.movs.map(m => {
       const isPending = m.status === "pending";
+      const docInfo = [
+        m.document_ref ? "OC: " + esc(m.document_ref) : "",
+        m.invoice_ref ? "Fact/Guía: " + esc(m.invoice_ref) : ""
+      ].filter(Boolean).join(" · ");
       const detail = isPending
-        ? `Compra en tránsito a ${esc((m.locations || {}).name)}${m.document_ref ? " · " + esc(m.document_ref) : ""}`
-        : `Llegó a ${esc((m.locations || {}).name)}${m.supplier ? " · " + esc(m.supplier) : ""}${m.document_ref ? " · Doc. " + esc(m.document_ref) : ""}`;
+        ? `Compra en tránsito a ${esc((m.locations || {}).name)}${docInfo ? " · " + docInfo : ""}`
+        : `Llegó a ${esc((m.locations || {}).name)}${m.supplier ? " · " + esc(m.supplier) : ""}${docInfo ? " · " + docInfo : ""}`;
       return `<article class="card mov"><div class="dot in">${svg("in", 20)}</div>
         <div class="body"><div class="name">${esc((m.products || {}).name)} ${isPending ? '<span class="pill warn">En tránsito</span>' : ''}</div><div class="muted sm">${detail}</div>
         <div class="muted sm">${esc(m.user_email)} · ${esc(new Date(m.created_at).toLocaleString("es-CL", { dateStyle: "short", timeStyle: "short" }))}</div></div>
