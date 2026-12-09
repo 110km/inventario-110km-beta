@@ -350,7 +350,7 @@ function bodyBuy(body) {
     <input id="b-qty" type="number" inputmode="decimal" step="any" min="0.1" required>
 
     <label for="b-sup">Proveedor</label>
-    <input id="b-sup" list="dl-sups" type="text" placeholder="Ej: dipr, segurycel...">
+  <input id="b-sup" list="dl-sups" type="text" required placeholder="Ej: dipr, segurycel...">
     <datalist id="dl-sups">
       ${PROVEEDORES_110KM.map(s => `<option value="${esc(s)}"></option>`).join("")}
     </datalist>
@@ -395,7 +395,7 @@ function bodyBuy(body) {
   });
 }
 
-/* ---- 2. Confirmar Llegada en Planta ---- */
+/* ---- 2. Confirmar Llegada en Planta (con cantidad real y observación de diferencia) ---- */
 function bodyArrive(body) {
   const filterLoc = S.arriveLoc || "";
   const allPending = S.movs.filter(m => m.kind === "in" && m.status === "pending");
@@ -409,14 +409,27 @@ function bodyArrive(body) {
         <div>
           <div class="name">${esc((m.products || {}).name)}</div>
           <div class="muted sm">Destino: <b>${esc((m.locations || {}).name)}</b> · OC: <b>${esc(m.document_ref || "Sin OC")}</b></div>
-          <div class="muted sm">${m.supplier ? esc(m.supplier) + " · " : ""}Pedido OC: <b>${fmt(m.quantity)} ${esc((m.products || {}).unit)}</b></div>
+          <div class="muted sm">Proveedor: <b>${esc(m.supplier || "—")}</b> · Pedido OC: <b>${fmt(m.quantity)} ${esc((m.products || {}).unit)}</b></div>
         </div>
         <span class="pill warn">En tránsito</span>
       </div>
-      <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
-        <input type="text" placeholder="N° Factura o Guía" data-inv="${esc(m.id)}" style="flex:2;min-width:130px;height:40px;font-size:14px">
-        <input type="number" step="any" min="0" value="${esc(m.quantity)}" title="Cantidad real recibida" data-rqty="${esc(m.id)}" style="flex:1;min-width:75px;height:40px;font-size:14px">
-        <button class="btn" type="button" style="height:40px;margin-top:0;padding:0 14px;font-size:13px;width:auto" data-confirm="${esc(m.id)}" data-exp="${esc(m.quantity)}">Confirmar</button>
+
+      <div style="display:flex;gap:8px;margin-top:10px">
+        <div style="flex:2">
+          <label style="margin:0 0 4px;font-size:12px">N° Factura o Guía *</label>
+          <input type="text" placeholder="Ej: FACT-1234" data-inv="${esc(m.id)}" style="height:40px;font-size:14px">
+        </div>
+        <div style="flex:1">
+          <label style="margin:0 0 4px;font-size:12px">Cant. que llegó *</label>
+          <input type="number" step="any" min="0" value="${esc(m.quantity)}" data-rqty="${esc(m.id)}" style="height:40px;font-size:14px">
+        </div>
+      </div>
+
+      <div style="display:flex;gap:8px;margin-top:8px;align-items:flex-end">
+        <div style="flex:1">
+          <input type="text" placeholder="Observación (si llegó menos, más o dañado...)" data-note="${esc(m.id)}" style="height:40px;font-size:13px">
+        </div>
+        <button class="btn" type="button" style="height:40px;margin-top:0;padding:0 16px;font-size:13px;width:auto;white-space:nowrap" data-confirm="${esc(m.id)}" data-exp="${esc(m.quantity)}">Confirmar llegada</button>
       </div>
     </article>`).join("") : `<p class="empty" style="padding:24px 0">No hay pedidos pendientes de llegada.</p>`;
 
@@ -444,21 +457,29 @@ function bodyArrive(body) {
     const expected_qty = Number(b.dataset.exp);
     const invInput = document.querySelector(`input[data-inv="${id}"]`);
     const qtyInput = document.querySelector(`input[data-rqty="${id}"]`);
+    const noteInput = document.querySelector(`input[data-note="${id}"]`);
+
     const invoice_ref = invInput ? invInput.value.trim() || null : null;
     const real_qty = qtyInput ? Number(qtyInput.value) : expected_qty;
+    const note = noteInput ? noteInput.value.trim() || null : null;
 
     if (!invoice_ref) {
       invInput.focus();
       return setMsg("Ingresa el N° de Factura o Guía antes de confirmar.", "err");
     }
+    if (real_qty !== expected_qty && !note) {
+      noteInput.focus();
+      return setMsg("Como la cantidad recibida es distinta a la OC, escribe una breve observación.", "err");
+    }
+
     b.disabled = true; b.textContent = "Confirmando…";
     const { data, error } = await sb.from("movements")
-      .update({ status: "received", invoice_ref, quantity: real_qty, expected_qty })
+      .update({ status: "received", invoice_ref, quantity: real_qty, expected_qty, note })
       .eq("id", id)
       .select();
 
     if (error || !data || !data.length) {
-      b.disabled = false; b.textContent = "Confirmar";
+      b.disabled = false; b.textContent = "Confirmar llegada";
       return setMsg("Error al confirmar: " + (error ? error.message : "Sin cambios"), "err");
     }
     await loadAll();
