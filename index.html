@@ -463,64 +463,6 @@ function bodyHist(body) {
   }).join("");
 }
 
-/* ---- Escáner y etiquetas QR ---- */
-let scanner = null;
-const findByCode = text => {
-  const t = String(text).trim().toLowerCase();
-  return S.products.find(p => (p.sku || "").toLowerCase() === t || p.id.toLowerCase() === t);
-};
-async function stopScan() {
-  const s = scanner; scanner = null;
-  if (s) { try { await s.stop(); s.clear(); } catch (e) { /* ya estaba detenido */ } }
-  const r = document.getElementById("reader"); if (r) r.style.display = "none";
-}
-async function startScan(onCode) {
-  if (typeof Html5Qrcode === "undefined") return setMsg("No se pudo cargar el escáner. Revisa tu conexión.", "err", "scanmsg");
-  const box = document.getElementById("reader"); box.style.display = "block";
-  const s = new Html5Qrcode("reader"); scanner = s;
-  try {
-    await s.start({ facingMode: "environment" }, { fps: 10, qrbox: { width: 240, height: 240 } },
-      async text => { if (scanner !== s) return; await stopScan(); onCode(text); }, () => {});
-  } catch (e) {
-    scanner = null; box.style.display = "none";
-    setMsg("No se pudo abrir la cámara. Permite el acceso a la cámara en el navegador.", "err", "scanmsg");
-  }
-}
-async function showQR(p) {
-  if (typeof QRCode === "undefined") { alert("No se pudo cargar el generador de QR."); return; }
-  const code = p.sku || p.id;
-  const url = await QRCode.toDataURL(code, { width: 300, margin: 2 });
-  let d = document.getElementById("qrdlg");
-  if (!d) { d = document.createElement("dialog"); d.id = "qrdlg"; document.body.appendChild(d); }
-  d.innerHTML = `<h2 style="margin:0 0 8px;font-size:18px">${esc(p.name)}</h2>
-    <img src="${url}" width="240" height="240" alt="Código QR de ${esc(p.name)}">
-    <p class="muted sm" style="word-break:break-all">${esc(code)}</p>
-    <button class="btn" type="button" id="qr-print">Imprimir etiqueta</button>
-    <button class="link" type="button" id="qr-close">Cerrar</button>`;
-  d.showModal();
-  document.getElementById("qr-close").addEventListener("click", () => d.close());
-  document.getElementById("qr-print").addEventListener("click", () => {
-    const w = window.open("", "_blank"); if (!w) return;
-    w.document.write(`<title>${esc(p.name)}</title><body style="font-family:sans-serif;text-align:center;margin:24px"><img src="${url}" width="260" height="260"><h2>${esc(p.name)}</h2><p style="font-size:12px;word-break:break-all">${esc(code)}</p></body>`);
-    w.document.close(); w.focus(); setTimeout(() => w.print(), 300);
-  });
-}
-
-/* ---- Historial ---- */
-function bodyHist(body) {
-  if (!S.movs.length) { body.innerHTML = `<p class="empty">Todavía no hay movimientos.</p>`; return; }
-  body.innerHTML = S.movs.map(m => {
-    const isIn = m.kind === "in";
-    const detail = isIn
-      ? `Entró a ${esc((m.locations || {}).name)}${m.supplier ? " · " + esc(m.supplier) : ""}${m.document_ref ? " · Doc. " + esc(m.document_ref) : ""}`
-      : `Salió de ${esc((m.locations || {}).name)}${m.destination ? " · Destino: " + esc(m.destination) : ""}`;
-    return `<article class="card mov"><div class="dot ${m.kind}">${svg(isIn ? "in" : "out", 20)}</div>
-      <div class="body"><div class="name">${esc((m.products || {}).name)}</div><div class="muted sm">${detail}</div>
-      <div class="muted sm">${esc(m.user_email)} · ${esc(new Date(m.created_at).toLocaleString("es-CL", { dateStyle: "short", timeStyle: "short" }))}</div></div>
-      <div class="amt ${m.kind}">${isIn ? "+" : "−"}${fmt(m.quantity)}</div></article>`;
-  }).join("");
-}
-
 /* ---------- arranque ---------- */
 (async function boot() {
   const { data } = await sb.auth.getSession();
