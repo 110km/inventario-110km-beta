@@ -418,7 +418,7 @@ function bodyArrive(body) {
         <input type="number" step="any" min="0" value="${esc(m.quantity)}" title="Cantidad real recibida" data-rqty="${esc(m.id)}" style="flex:1;min-width:75px;height:40px;font-size:14px">
         <button class="btn" type="button" style="height:40px;margin-top:0;padding:0 14px;font-size:13px;width:auto" data-confirm="${esc(m.id)}" data-exp="${esc(m.quantity)}">Confirmar</button>
       </div>
-    </article>`).join("") : `<p class="empty" style="padding:16px 0">No hay pedidos pendientes para esta búsqueda.</p>`;
+    </article>`).join("") : `<p class="empty" style="padding:24px 0">No hay pedidos pendientes de llegada.</p>`;
 
   body.innerHTML = `
     <label for="arr-loc" style="margin-top:0">Filtrar por planta / sucursal</label>
@@ -429,12 +429,7 @@ function bodyArrive(body) {
 
     <h3 style="margin:14px 0 8px;font-size:15px">Pedidos en tránsito (${pending.length})</h3>
     <div id="pending-list">${pendingHTML}</div>
-    <p class="msg" id="msg" role="status"></p>
-    <details class="add"><summary>+ Registrar llegada directa (sin OC previa)</summary>
-      <div id="direct-in"></div>
-    </details>`;
-
-  bodyMove(document.getElementById("direct-in"), "in");
+    <p class="msg" id="msg" role="status"></p>`;
 
   document.getElementById("arr-loc").addEventListener("input", e => {
     S.arriveLoc = e.target.value;
@@ -454,7 +449,7 @@ function bodyArrive(body) {
 
     if (!invoice_ref) {
       invInput.focus();
-      return setMsg("Ingresa el N° de Factura o Guía en la tarjeta antes de confirmar.", "err");
+      return setMsg("Ingresa el N° de Factura o Guía antes de confirmar.", "err");
     }
     b.disabled = true; b.textContent = "Confirmando…";
     const { data, error } = await sb.from("movements")
@@ -470,63 +465,6 @@ function bodyArrive(body) {
     renderBody();
     const diff = real_qty - expected_qty;
     setMsg(diff === 0 ? "¡Llegada confirmada completa!" : `¡Llegada confirmada con diferencia (${diff > 0 ? "+" : ""}${diff})!`, diff === 0 ? "ok" : "err");
-  });
-}
-
-/* ---- 3. Llegada directa (con autocompletado igual que Compra) ---- */
-function bodyMove(body) {
-  const prodLabels = S.products.map(p => `${p.name} (${p.unit})`);
-  const locLabels = S.locations.map(l => l.name);
-
-  body.innerHTML = `
-  <form id="f-mov" autocomplete="off">
-    <label for="m-prod-txt">Producto recibido</label>
-    <input id="m-prod-txt" list="dl-m-prods" required placeholder="Escribe para buscar...">
-    <datalist id="dl-m-prods">${prodLabels.map(lbl => `<option value="${esc(lbl)}"></option>`).join("")}</datalist>
-
-    <label for="m-loc-txt">Planta donde llega</label>
-    <input id="m-loc-txt" list="dl-m-locs" required placeholder="Escribe para buscar...">
-    <datalist id="dl-m-locs">${locLabels.map(lbl => `<option value="${esc(lbl)}"></option>`).join("")}</datalist>
-
-    <label for="m-qty">Cantidad recibida</label>
-    <input id="m-qty" type="number" inputmode="decimal" step="any" min="0.1" required>
-
-    <label for="m-sup">Proveedor</label>
-    <input id="m-sup" list="dl-m-sups" type="text" placeholder="Escribe o elige...">
-    <datalist id="dl-m-sups">${PROVEEDORES_110KM.map(s => `<option value="${esc(s)}"></option>`).join("")}</datalist>
-
-    <label for="m-inv">N° de Factura o Guía</label>
-    <input id="m-inv" type="text" required placeholder="Ej: FACT-1234">
-
-    <button class="btn" type="submit">Confirmar llegada directa</button>
-    <p class="msg" id="msg2" role="status"></p>
-  </form>`;
-
-  bindAutoComplete("m-prod-txt", prodLabels, "m-loc-txt");
-  bindAutoComplete("m-loc-txt", locLabels, "m-qty");
-  bindAutoComplete("m-sup", PROVEEDORES_110KM, "m-inv");
-
-  document.getElementById("f-mov").addEventListener("submit", async e => {
-    e.preventDefault();
-    const prodTxt = norm(document.getElementById("m-prod-txt").value);
-    const locTxt = norm(document.getElementById("m-loc-txt").value);
-    const prod = S.products.find(p => norm(`${p.name} (${p.unit})`) === prodTxt || norm(p.name) === prodTxt);
-    const loc = S.locations.find(l => norm(l.name) === locTxt);
-    if (!prod) return setMsg("Selecciona un producto válido.", "err", "msg2");
-    if (!loc) return setMsg("Selecciona una planta válida.", "err", "msg2");
-
-    const btn = e.target.querySelector("button"); btn.disabled = true;
-    const qty = Number(document.getElementById("m-qty").value);
-    const row = {
-      product_id: prod.id, location_id: loc.id, kind: "in", status: "received",
-      quantity: qty, expected_qty: qty,
-      supplier: document.getElementById("m-sup").value.trim() || null,
-      invoice_ref: document.getElementById("m-inv").value.trim() || null
-    };
-    const { error } = await sb.from("movements").insert(row);
-    btn.disabled = false;
-    if (error) return setMsg(error.message, "err", "msg2");
-    await loadAll(); renderBody(); setMsg("¡Llegada directa registrada!", "ok");
   });
 }
 
