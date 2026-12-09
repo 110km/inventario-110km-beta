@@ -223,31 +223,50 @@ function renderBody() {
 }
 
 
-/* ---- Stock ---- */
-function totals() {
+/* ---- Stock (con filtro por planta/bodega) ---- */
+function totals(locFilterId = "") {
   const t = {};
-  S.stock.forEach(r => { const x = t[r.product_id] || (t[r.product_id] = { total: 0, loc: [] }); x.total += Number(r.qty); x.loc.push(r); });
+  S.stock.forEach(r => {
+    if (locFilterId && r.location_id !== locFilterId) return;
+    const x = t[r.product_id] || (t[r.product_id] = { total: 0, loc: [] });
+    x.total += Number(r.qty);
+    x.loc.push(r);
+  });
   return t;
 }
+
 function stockListHTML() {
   if (!S.products.length) return `<p class="empty">Aún no hay productos. Agrega el primero más abajo.</p>`;
-  const f = S.filter.trim().toLowerCase(), t = totals();
-  const items = S.products.filter(p => !f || p.name.toLowerCase().includes(f) || (p.sku || "").toLowerCase().includes(f));
+  const f = norm(S.filter);
+  const locId = S.stockLocId || "";
+  const t = totals(locId);
+
+  const items = S.products.filter(p => !f || norm(p.name).includes(f) || norm(p.sku).includes(f));
   if (!items.length) return `<p class="empty">Sin resultados.</p>`;
+
   return items.map(p => {
     const info = t[p.id] || { total: 0, loc: [] };
     const min = Number(p.min_stock) || 0;
     const pill = info.total <= 0 ? ["bad", "Sin stock"] : (min > 0 && info.total <= min ? ["warn", "Bajo el mínimo"] : ["ok", "En stock"]);
     const locs = info.loc.filter(r => Number(r.qty) !== 0).map(r => `${esc(locName(r.location_id))}: ${fmt(r.qty)}`).join(" · ");
-    return `<article class="card"><div><div class="name">${esc(p.name)}</div><div class="muted sm">${locs || "Sin movimientos"}</div></div>
+    return `<article class="card"><div><div class="name">${esc(p.name)}</div><div class="muted sm">${locs || "Sin stock en esta selección"}</div></div>
       <div class="right"><div class="qty">${fmt(info.total)} <span class="unit">${esc(p.unit)}</span></div><span class="pill ${pill[0]}">${pill[1]}</span><button class="qrbtn" type="button" data-qr="${esc(p.id)}">Ver QR</button></div></article>`;
   }).join("");
 }
+
 function bodyStock(body) {
+  const locId = S.stockLocId || "";
   body.innerHTML = `
-    <label for="q" class="muted" style="margin-top:0">Buscar</label>
-    <input id="q" type="search" placeholder="Nombre o código" value="${esc(S.filter)}">
+    <label for="st-loc" style="margin-top:0">Ver stock por planta / bodega</label>
+    <select id="st-loc">
+      <option value="">Todas las plantas (Total empresa)</option>
+      ${S.locations.map(l => `<option value="${esc(l.id)}" ${l.id === locId ? "selected" : ""}>${esc(l.name)}</option>`).join("")}
+    </select>
+
+    <label for="q" class="muted">Buscar producto</label>
+    <input id="q" type="search" placeholder="Nombre o código..." value="${esc(S.filter)}">
     <div id="list">${stockListHTML()}</div>
+
     <details class="add"><summary>+ Agregar producto</summary>
       <form id="f-prod">
         <label for="p-name">Nombre</label><input id="p-name" type="text" required>
@@ -265,7 +284,15 @@ function bodyStock(body) {
         <p class="msg" id="msg2" role="status"></p>
       </form>
     </details>`;
-  document.getElementById("q").addEventListener("input", e => { S.filter = e.target.value; document.getElementById("list").innerHTML = stockListHTML(); });
+
+  document.getElementById("st-loc").addEventListener("change", e => {
+    S.stockLocId = e.target.value;
+    document.getElementById("list").innerHTML = stockListHTML();
+  });
+  document.getElementById("q").addEventListener("input", e => {
+    S.filter = e.target.value;
+    document.getElementById("list").innerHTML = stockListHTML();
+  });
   document.getElementById("list").addEventListener("click", e => {
     const b = e.target.closest("button[data-qr]"); if (!b) return;
     const p = S.products.find(x => x.id === b.dataset.qr); if (p) showQR(p);
