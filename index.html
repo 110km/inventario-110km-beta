@@ -395,7 +395,7 @@ function bodyBuy(body) {
   });
 }
 
-/* ---- 2. Confirmar Llegada en Planta (con filtro por sucursal) ---- */
+/* ---- 2. Confirmar Llegada en Planta ---- */
 function bodyArrive(body) {
   const filterLoc = S.arriveLoc || "";
   const allPending = S.movs.filter(m => m.kind === "in" && m.status === "pending");
@@ -408,14 +408,15 @@ function bodyArrive(body) {
       <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">
         <div>
           <div class="name">${esc((m.products || {}).name)}</div>
-          <div class="muted sm">Destino: <b>${esc((m.locations || {}).name)}</b> · ${esc(m.document_ref || "Sin OC")}</div>
-          <div class="muted sm">${m.supplier ? esc(m.supplier) + " · " : ""}${fmt(m.quantity)} ${esc((m.products || {}).unit)}</div>
+          <div class="muted sm">Destino: <b>${esc((m.locations || {}).name)}</b> · OC: <b>${esc(m.document_ref || "Sin OC")}</b></div>
+          <div class="muted sm">${m.supplier ? esc(m.supplier) + " · " : ""}Pedido OC: <b>${fmt(m.quantity)} ${esc((m.products || {}).unit)}</b></div>
         </div>
         <span class="pill warn">En tránsito</span>
       </div>
-      <div style="display:flex;gap:8px;margin-top:8px">
-        <input type="text" placeholder="N° Factura o Guía" data-inv="${esc(m.id)}" style="height:40px;font-size:14px">
-        <button class="btn" type="button" style="height:40px;margin-top:0;padding:0 14px;font-size:13px;width:auto;white-space:nowrap" data-confirm="${esc(m.id)}">Confirmar llegada</button>
+      <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+        <input type="text" placeholder="N° Factura o Guía" data-inv="${esc(m.id)}" style="flex:2;min-width:130px;height:40px;font-size:14px">
+        <input type="number" step="any" min="0" value="${esc(m.quantity)}" title="Cantidad real recibida" data-rqty="${esc(m.id)}" style="flex:1;min-width:75px;height:40px;font-size:14px">
+        <button class="btn" type="button" style="height:40px;margin-top:0;padding:0 14px;font-size:13px;width:auto" data-confirm="${esc(m.id)}" data-exp="${esc(m.quantity)}">Confirmar</button>
       </div>
     </article>`).join("") : `<p class="empty" style="padding:16px 0">No hay pedidos pendientes para esta búsqueda.</p>`;
 
@@ -445,71 +446,87 @@ function bodyArrive(body) {
   document.getElementById("pending-list").addEventListener("click", async e => {
     const b = e.target.closest("button[data-confirm]"); if (!b) return;
     const id = b.dataset.confirm;
+    const expected_qty = Number(b.dataset.exp);
     const invInput = document.querySelector(`input[data-inv="${id}"]`);
+    const qtyInput = document.querySelector(`input[data-rqty="${id}"]`);
     const invoice_ref = invInput ? invInput.value.trim() || null : null;
+    const real_qty = qtyInput ? Number(qtyInput.value) : expected_qty;
+
     if (!invoice_ref) {
       invInput.focus();
-      return setMsg("Ingresa el N° de Factura o Guía antes de confirmar.", "err");
+      return setMsg("Ingresa el N° de Factura o Guía en la tarjeta antes de confirmar.", "err");
     }
     b.disabled = true; b.textContent = "Confirmando…";
     const { data, error } = await sb.from("movements")
-      .update({ status: "received", invoice_ref })
+      .update({ status: "received", invoice_ref, quantity: real_qty, expected_qty })
       .eq("id", id)
       .select();
 
     if (error || !data || !data.length) {
-      b.disabled = false; b.textContent = "Confirmar llegada";
-      return setMsg("Error al confirmar (revisa permisos UPDATE): " + (error ? error.message : "Sin cambios"), "err");
+      b.disabled = false; b.textContent = "Confirmar";
+      return setMsg("Error al confirmar: " + (error ? error.message : "Sin cambios"), "err");
     }
     await loadAll();
     renderBody();
-    setMsg("¡Llegada confirmada con factura y sumada al stock!", "ok");
+    const diff = real_qty - expected_qty;
+    setMsg(diff === 0 ? "¡Llegada confirmada completa!" : `¡Llegada confirmada con diferencia (${diff > 0 ? "+" : ""}${diff})!`, diff === 0 ? "ok" : "err");
   });
 }
 
-/* ---- 3. Llegada directa ---- */
-function bodyMove(body, kind) {
+/* ---- 3. Llegada directa (con autocompletado igual que Compra) ---- */
+function bodyMove(body) {
+  const prodLabels = S.products.map(p => `${p.name} (${p.unit})`);
+  const locLabels = S.locations.map(l => l.name);
+
   body.innerHTML = `
-  <form id="f-mov">
-    <button class="scan" type="button" id="scan-btn">${svg("stock", 20)} Escanear código con la cámara</button>
-    <div id="reader"></div>
-    <p class="msg" id="scanmsg" role="status"></p>
-    <label for="m-prod">Producto</label>
-    <select id="m-prod" required>${S.products.map(p => `<option value="${esc(p.id)}">${esc(p.name)} (${esc(p.unit)})</option>`).join("")}</select>
-    <label for="m-loc">Planta donde llega</label>
-    <select id="m-loc" required>${S.locations.map(l => `<option value="${esc(l.id)}">${esc(l.name)}</option>`).join("")}</select>
+  <form id="f-mov" autocomplete="off">
+    <label for="m-prod-txt">Producto recibido</label>
+    <input id="m-prod-txt" list="dl-m-prods" required placeholder="Escribe para buscar...">
+    <datalist id="dl-m-prods">${prodLabels.map(lbl => `<option value="${esc(lbl)}"></option>`).join("")}</datalist>
+
+    <label for="m-loc-txt">Planta donde llega</label>
+    <input id="m-loc-txt" list="dl-m-locs" required placeholder="Escribe para buscar...">
+    <datalist id="dl-m-locs">${locLabels.map(lbl => `<option value="${esc(lbl)}"></option>`).join("")}</datalist>
+
     <label for="m-qty">Cantidad recibida</label>
     <input id="m-qty" type="number" inputmode="decimal" step="any" min="0.1" required>
-    <label for="m-sup">Proveedor</label><input id="m-sup" type="text">
-    <label for="m-doc">N° de factura o guía</label><input id="m-doc" type="text">
-    <label for="m-note">Nota (opcional)</label><input id="m-note" type="text">
+
+    <label for="m-sup">Proveedor</label>
+    <input id="m-sup" list="dl-m-sups" type="text" placeholder="Escribe o elige...">
+    <datalist id="dl-m-sups">${PROVEEDORES_110KM.map(s => `<option value="${esc(s)}"></option>`).join("")}</datalist>
+
+    <label for="m-inv">N° de Factura o Guía</label>
+    <input id="m-inv" type="text" required placeholder="Ej: FACT-1234">
+
     <button class="btn" type="submit">Confirmar llegada directa</button>
     <p class="msg" id="msg2" role="status"></p>
   </form>`;
-  document.getElementById("scan-btn").addEventListener("click", () => {
-    if (scanner) return stopScan();
-    setMsg("", "", "scanmsg");
-    startScan(text => {
-      const p = findByCode(text);
-      if (!p) return setMsg("Código no registrado: " + text, "err", "scanmsg");
-      document.getElementById("m-prod").value = p.id;
-      setMsg("Producto: " + p.name, "ok", "scanmsg");
-      document.getElementById("m-qty").focus();
-    });
-  });
+
+  bindAutoComplete("m-prod-txt", prodLabels, "m-loc-txt");
+  bindAutoComplete("m-loc-txt", locLabels, "m-qty");
+  bindAutoComplete("m-sup", PROVEEDORES_110KM, "m-inv");
+
   document.getElementById("f-mov").addEventListener("submit", async e => {
     e.preventDefault();
+    const prodTxt = norm(document.getElementById("m-prod-txt").value);
+    const locTxt = norm(document.getElementById("m-loc-txt").value);
+    const prod = S.products.find(p => norm(`${p.name} (${p.unit})`) === prodTxt || norm(p.name) === prodTxt);
+    const loc = S.locations.find(l => norm(l.name) === locTxt);
+    if (!prod) return setMsg("Selecciona un producto válido.", "err", "msg2");
+    if (!loc) return setMsg("Selecciona una planta válida.", "err", "msg2");
+
     const btn = e.target.querySelector("button"); btn.disabled = true;
-    const val = id => { const el = document.getElementById(id); return el ? el.value.trim() || null : null; };
+    const qty = Number(document.getElementById("m-qty").value);
     const row = {
-      product_id: val("m-prod"), location_id: val("m-loc"), kind: "in", status: "received",
-      quantity: Number(val("m-qty")),
-      supplier: val("m-sup"), document_ref: val("m-doc"), note: val("m-note")
+      product_id: prod.id, location_id: loc.id, kind: "in", status: "received",
+      quantity: qty, expected_qty: qty,
+      supplier: document.getElementById("m-sup").value.trim() || null,
+      invoice_ref: document.getElementById("m-inv").value.trim() || null
     };
     const { error } = await sb.from("movements").insert(row);
     btn.disabled = false;
     if (error) return setMsg(error.message, "err", "msg2");
-    await loadAll(); renderBody(); setMsg("Listo, quedó registrado.", "ok");
+    await loadAll(); renderBody(); setMsg("¡Llegada directa registrada!", "ok");
   });
 }
 
@@ -556,22 +573,37 @@ async function showQR(p) {
   });
 }
 
-/* ---- Exportar a Excel (CSV) ---- */
+/* ---- Exportar a Excel (CSV con control de discrepancias) ---- */
 function exportMovsCSV() {
   if (!S.movs.length) return alert("No hay movimientos para descargar.");
-  const headers = ["Fecha", "Estado", "Producto", "Planta / Bodega", "Cantidad", "Unidad", "Proveedor", "N° OC", "N° Factura / Guía", "Usuario"];
-  const rows = S.movs.map(m => [
-    new Date(m.created_at).toLocaleString("es-CL"),
-    m.status === "pending" ? "En tránsito" : "Recibido",
-    (m.products || {}).name || "",
-    (m.locations || {}).name || "",
-    m.quantity,
-    (m.products || {}).unit || "",
-    m.supplier || "",
-    m.document_ref || "",
-    m.invoice_ref || "",
-    m.user_email || ""
-  ]);
+  const headers = ["Fecha", "Estado", "Producto", "Planta / Bodega", "Cant. OC", "Cant. Recibida", "Diferencia", "Control OC vs Factura", "Unidad", "Proveedor", "N° OC", "N° Factura / Guía", "Usuario"];
+  const rows = S.movs.map(m => {
+    const exp = m.expected_qty != null ? Number(m.expected_qty) : Number(m.quantity);
+    const rec = Number(m.quantity);
+    const diff = m.status === "pending" ? 0 : (rec - exp);
+    let control = "Pendiente de llegada";
+    if (m.status !== "pending") {
+      if (!m.document_ref) control = "Llegada directa sin OC";
+      else if (!m.invoice_ref) control = "⚠️ Falta N° Factura";
+      else if (diff !== 0) control = `⚠️ DISCREPANCIA (${diff > 0 ? "+" : ""}${diff})`;
+      else control = "✅ OK (Cuadra perfecto)";
+    }
+    return [
+      new Date(m.created_at).toLocaleString("es-CL"),
+      m.status === "pending" ? "En tránsito" : "Recibido",
+      (m.products || {}).name || "",
+      (m.locations || {}).name || "",
+      m.document_ref ? exp : "Sin OC",
+      m.status === "pending" ? 0 : rec,
+      diff,
+      control,
+      (m.products || {}).unit || "",
+      m.supplier || "",
+      m.document_ref || "",
+      m.invoice_ref || "",
+      m.user_email || ""
+    ];
+  });
   const csv = "\uFEFF" + [headers, ...rows]
     .map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(";"))
     .join("\r\n");
@@ -579,7 +611,7 @@ function exportMovsCSV() {
   const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
-  a.download = `movimientos_110km_${new Date().toISOString().slice(0, 10)}.csv`;
+  a.download = `control_compras_110km_${new Date().toISOString().slice(0, 10)}.csv`;
   a.click();
 }
 
@@ -587,9 +619,13 @@ function exportMovsCSV() {
 function bodyHist(body) {
   if (!S.movs.length) { body.innerHTML = `<p class="empty">Todavía no hay movimientos.</p>`; return; }
   body.innerHTML = `
-    <button class="btn" type="button" id="btn-excel" style="margin:0 0 12px;background:#15803D">⬇ Descargar Excel de movimientos</button>
+    <button class="btn" type="button" id="btn-excel" style="margin:0 0 12px;background:#15803D">⬇ Descargar Excel (Control OC vs Factura)</button>
     ${S.movs.map(m => {
       const isPending = m.status === "pending";
+      const exp = m.expected_qty != null ? Number(m.expected_qty) : Number(m.quantity);
+      const diff = Number(m.quantity) - exp;
+      const hasDiff = !isPending && diff !== 0;
+      const badge = isPending ? '<span class="pill warn">En tránsito</span>' : (hasDiff ? `<span class="pill bad">Diferencia (${diff > 0 ? "+" : ""}${diff})</span>` : '');
       const docInfo = [
         m.document_ref ? "OC: " + esc(m.document_ref) : "",
         m.invoice_ref ? "Fact/Guía: " + esc(m.invoice_ref) : ""
@@ -598,7 +634,7 @@ function bodyHist(body) {
         ? `Compra en tránsito a ${esc((m.locations || {}).name)}${docInfo ? " · " + docInfo : ""}`
         : `Llegó a ${esc((m.locations || {}).name)}${m.supplier ? " · " + esc(m.supplier) : ""}${docInfo ? " · " + docInfo : ""}`;
       return `<article class="card mov"><div class="dot in">${svg("in", 20)}</div>
-        <div class="body"><div class="name">${esc((m.products || {}).name)} ${isPending ? '<span class="pill warn">En tránsito</span>' : ''}</div><div class="muted sm">${detail}</div>
+        <div class="body"><div class="name">${esc((m.products || {}).name)} ${badge}</div><div class="muted sm">${detail}</div>
         <div class="muted sm">${esc(m.user_email)} · ${esc(new Date(m.created_at).toLocaleString("es-CL", { dateStyle: "short", timeStyle: "short" }))}</div></div>
         <div class="amt in">${isPending ? "" : "+"}${fmt(m.quantity)}</div></article>`;
     }).join("")}`;
