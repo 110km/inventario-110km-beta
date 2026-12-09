@@ -299,31 +299,58 @@ const PROVEEDORES_110KM = [
   "SODIMAC", "A&G INDUSTRIAL"
 ];
 
-/* ---- Helper: Buscador insensible a mayúsculas/tildes ---- */
+/* ---- Helper: Buscador insensible a mayúsculas/tildes + Autocompletar con Enter/Tab ---- */
 const norm = s => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+
+function bindAutoComplete(inputId, optionsList, nextFocusId) {
+  const inp = document.getElementById(inputId);
+  if (!inp) return;
+  const complete = () => {
+    const q = norm(inp.value);
+    if (!q) return;
+    // Busca coincidencia exacta primero, o la primera que empiece o contenga lo escrito
+    const match = optionsList.find(o => norm(o) === q)
+      || optionsList.find(o => norm(o).startsWith(q))
+      || optionsList.find(o => norm(o).includes(q));
+    if (match) inp.value = match;
+  };
+  inp.addEventListener("keydown", e => {
+    if (e.key === "Enter") {
+      e.preventDefault(); // Evita enviar el formulario antes de tiempo
+      complete();
+      if (nextFocusId) document.getElementById(nextFocusId)?.focus();
+    } else if (e.key === "Tab") {
+      complete();
+    }
+  });
+  inp.addEventListener("blur", complete);
+}
 
 /* ---- 1. Registrar Compra (Queda En Tránsito) ---- */
 function bodyBuy(body) {
+  const prodLabels = S.products.map(p => `${p.name} (${p.unit})`);
+  const locLabels = S.locations.map(l => l.name);
+
   body.innerHTML = `
-  <p class="muted sm" style="margin-top:0">Anota una orden de compra emitida. Quedará <b>En tránsito</b> hasta que la planta confirme su llegada.</p>
+  <p class="muted sm" style="margin-top:0">Escribe las primeras letras y presiona <b>Enter</b> o <b>Tab</b> para autocompletar.</p>
   <form id="f-buy" autocomplete="off">
-    <label for="b-prod-txt">Producto comprado (escribe para buscar)</label>
-    <input id="b-prod-txt" list="dl-prods" required placeholder="Ej: cloro, guante, bota 40...">
+    <label for="b-prod-txt">Producto comprado</label>
+    <input id="b-prod-txt" list="dl-prods" required placeholder="Ej: sarr, cloro, guante...">
     <datalist id="dl-prods">
-      ${S.products.map(p => `<option value="${esc(p.name)} (${esc(p.unit)})" data-id="${esc(p.id)}"></option>`).join("")}
+      ${prodLabels.map(lbl => `<option value="${esc(lbl)}"></option>`).join("")}
     </datalist>
 
-    <label for="b-loc-txt">Planta / Bodega de destino (escribe para buscar)</label>
-    <input id="b-loc-txt" list="dl-locs" required placeholder="Ej: cial, arrayanes, huechuraba...">
+    <label for="b-loc-txt">Planta / Bodega de destino</label>
+    <input id="b-loc-txt" list="dl-locs" required placeholder="Ej: arra, cial, huechuraba...">
     <datalist id="dl-locs">
-      ${S.locations.map(l => `<option value="${esc(l.name)}" data-id="${esc(l.id)}"></option>`).join("")}
+      ${locLabels.map(lbl => `<option value="${esc(lbl)}"></option>`).join("")}
     </datalist>
 
     <label for="b-qty">Cantidad comprada</label>
     <input id="b-qty" type="number" inputmode="decimal" step="any" min="0.1" required>
 
-    <label for="b-sup">Proveedor (elige o escribe)</label>
-    <input id="b-sup" list="dl-sups" type="text" placeholder="Ej: Diprolab, Segurycel...">
+    <label for="b-sup">Proveedor</label>
+    <input id="b-sup" list="dl-sups" type="text" placeholder="Ej: dipr, segurycel...">
     <datalist id="dl-sups">
       ${PROVEEDORES_110KM.map(s => `<option value="${esc(s)}"></option>`).join("")}
     </datalist>
@@ -335,6 +362,11 @@ function bodyBuy(body) {
     <p class="msg" id="msg" role="status"></p>
   </form>`;
 
+  // Activar autocompletado rápido con Enter / Tab
+  bindAutoComplete("b-prod-txt", prodLabels, "b-loc-txt");
+  bindAutoComplete("b-loc-txt", locLabels, "b-qty");
+  bindAutoComplete("b-sup", PROVEEDORES_110KM, "b-doc");
+
   document.getElementById("f-buy").addEventListener("submit", async e => {
     e.preventDefault();
     const prodTxt = norm(document.getElementById("b-prod-txt").value);
@@ -343,7 +375,7 @@ function bodyBuy(body) {
     const prod = S.products.find(p => norm(`${p.name} (${p.unit})`) === prodTxt || norm(p.name) === prodTxt);
     const loc = S.locations.find(l => norm(l.name) === locTxt);
 
-    if (!prod) return setMsg("Selecciona un producto válido de la lista desplegable.", "err");
+    if (!prod) return setMsg("Selecciona un producto válido de la lista.", "err");
     if (!loc) return setMsg("Selecciona una planta/bodega válida de la lista.", "err");
 
     const btn = e.target.querySelector("button"); btn.disabled = true;
