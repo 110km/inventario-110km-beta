@@ -449,18 +449,49 @@ async function showQR(p) {
 }
 
 /* ---- Historial ---- */
+/* ---- Exportar a Excel (CSV) ---- */
+function exportMovsCSV() {
+  if (!S.movs.length) return alert("No hay movimientos para descargar.");
+  const headers = ["Fecha", "Estado", "Producto", "Planta / Bodega", "Cantidad", "Unidad", "Proveedor", "N° OC / Documento", "Usuario"];
+  const rows = S.movs.map(m => [
+    new Date(m.created_at).toLocaleString("es-CL"),
+    m.status === "pending" ? "En tránsito" : "Recibido",
+    (m.products || {}).name || "",
+    (m.locations || {}).name || "",
+    m.quantity,
+    (m.products || {}).unit || "",
+    m.supplier || "",
+    m.document_ref || "",
+    m.user_email || ""
+  ]);
+  const csv = "\uFEFF" + [headers, ...rows]
+    .map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(";"))
+    .join("\r\n");
+
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `movimientos_110km_${new Date().toISOString().slice(0, 10)}.csv`;
+  a.click();
+}
+
+/* ---- Historial ---- */
 function bodyHist(body) {
   if (!S.movs.length) { body.innerHTML = `<p class="empty">Todavía no hay movimientos.</p>`; return; }
-  body.innerHTML = S.movs.map(m => {
-    const isPending = m.status === "pending";
-    const detail = isPending
-      ? `Compra en tránsito a ${esc((m.locations || {}).name)}${m.document_ref ? " · " + esc(m.document_ref) : ""}`
-      : `Llegó a ${esc((m.locations || {}).name)}${m.supplier ? " · " + esc(m.supplier) : ""}${m.document_ref ? " · Doc. " + esc(m.document_ref) : ""}`;
-    return `<article class="card mov"><div class="dot in">${svg("in", 20)}</div>
-      <div class="body"><div class="name">${esc((m.products || {}).name)} ${isPending ? '<span class="pill warn">En tránsito</span>' : ''}</div><div class="muted sm">${detail}</div>
-      <div class="muted sm">${esc(m.user_email)} · ${esc(new Date(m.created_at).toLocaleString("es-CL", { dateStyle: "short", timeStyle: "short" }))}</div></div>
-      <div class="amt in">${isPending ? "" : "+"}${fmt(m.quantity)}</div></article>`;
-  }).join("");
+  body.innerHTML = `
+    <button class="btn" type="button" id="btn-excel" style="margin:0 0 12px;background:#15803D">⬇ Descargar Excel de movimientos</button>
+    ${S.movs.map(m => {
+      const isPending = m.status === "pending";
+      const detail = isPending
+        ? `Compra en tránsito a ${esc((m.locations || {}).name)}${m.document_ref ? " · " + esc(m.document_ref) : ""}`
+        : `Llegó a ${esc((m.locations || {}).name)}${m.supplier ? " · " + esc(m.supplier) : ""}${m.document_ref ? " · Doc. " + esc(m.document_ref) : ""}`;
+      return `<article class="card mov"><div class="dot in">${svg("in", 20)}</div>
+        <div class="body"><div class="name">${esc((m.products || {}).name)} ${isPending ? '<span class="pill warn">En tránsito</span>' : ''}</div><div class="muted sm">${detail}</div>
+        <div class="muted sm">${esc(m.user_email)} · ${esc(new Date(m.created_at).toLocaleString("es-CL", { dateStyle: "short", timeStyle: "short" }))}</div></div>
+        <div class="amt in">${isPending ? "" : "+"}${fmt(m.quantity)}</div></article>`;
+    }).join("")}`;
+
+  document.getElementById("btn-excel").addEventListener("click", exportMovsCSV);
 }
 
 /* ---------- arranque ---------- */
