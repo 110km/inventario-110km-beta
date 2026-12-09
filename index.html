@@ -511,45 +511,83 @@ async function showQR(p) {
   });
 }
 
-/* ---- Exportar a Excel (CSV con control de discrepancias) ---- */
+/* ---- Exportar a Excel con colores reales (.xls) ---- */
 function exportMovsCSV() {
   if (!S.movs.length) return alert("No hay movimientos para descargar.");
-  const headers = ["Fecha", "Estado", "Producto", "Planta / Bodega", "Cant. OC", "Cant. Recibida", "Diferencia", "Control OC vs Factura", "Unidad", "Proveedor", "N° OC", "N° Factura / Guía", "Usuario"];
-  const rows = S.movs.map(m => {
+
+  const rowsHTML = S.movs.map(m => {
+    const isPending = m.status === "pending";
     const exp = m.expected_qty != null ? Number(m.expected_qty) : Number(m.quantity);
     const rec = Number(m.quantity);
-    const diff = m.status === "pending" ? 0 : (rec - exp);
-    let control = "Pendiente de llegada";
-    if (m.status !== "pending") {
-      if (!m.document_ref) control = "Llegada directa sin OC";
-      else if (!m.invoice_ref) control = "⚠️ Falta N° Factura";
-      else if (diff !== 0) control = `⚠️ DISCREPANCIA (${diff > 0 ? "+" : ""}${diff})`;
-      else control = "✅ OK (Cuadra perfecto)";
-    }
-    return [
-      new Date(m.created_at).toLocaleString("es-CL"),
-      m.status === "pending" ? "En tránsito" : "Recibido",
-      (m.products || {}).name || "",
-      (m.locations || {}).name || "",
-      m.document_ref ? exp : "Sin OC",
-      m.status === "pending" ? 0 : rec,
-      diff,
-      control,
-      (m.products || {}).unit || "",
-      m.supplier || "",
-      m.document_ref || "",
-      m.invoice_ref || "",
-      m.user_email || ""
-    ];
-  });
-  const csv = "\uFEFF" + [headers, ...rows]
-    .map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(";"))
-    .join("\r\n");
+    const diff = isPending ? 0 : (rec - exp);
 
-  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    let control = "Pendiente de llegada";
+    let bg = "#FEF3C7", fg = "#92400E"; // Amarillo (En tránsito)
+
+    if (!isPending) {
+      if (!m.document_ref) {
+        control = "Llegada directa sin OC";
+        bg = "#F3F4F6"; fg = "#374151";
+      } else if (!m.invoice_ref) {
+        control = "⚠️ Falta N° Factura";
+        bg = "#FEE2E2"; fg = "#B91C1C"; // Rojo
+      } else if (diff !== 0) {
+        control = `⚠️ DISCREPANCIA (${diff > 0 ? "+" : ""}${diff})`;
+        bg = "#FEE2E2"; fg = "#B91C1C"; // Rojo
+      } else {
+        control = "✅ OK (Cuadra perfecto)";
+        bg = "#DCFCE7"; fg = "#166534"; // Verde
+      }
+    }
+
+    return `<tr>
+      <td>${esc(new Date(m.created_at).toLocaleString("es-CL"))}</td>
+      <td>${isPending ? "En tránsito" : "Recibido"}</td>
+      <td><b>${esc((m.products || {}).name || "")}</b></td>
+      <td>${esc((m.locations || {}).name || "")}</td>
+      <td style="text-align:right">${m.document_ref ? exp : "Sin OC"}</td>
+      <td style="text-align:right">${isPending ? 0 : rec}</td>
+      <td style="text-align:right;font-weight:bold;color:${diff !== 0 ? "#B91C1C" : "#111827"}">${diff}</td>
+      <td style="background:${bg};color:${fg};font-weight:bold">${control}</td>
+      <td>${esc((m.products || {}).unit || "")}</td>
+      <td>${esc(m.supplier || "")}</td>
+      <td>${esc(m.document_ref || "")}</td>
+      <td>${esc(m.invoice_ref || "")}</td>
+      <td>${esc(m.user_email || "")}</td>
+    </tr>`;
+  }).join("");
+
+  const html = `
+    <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel">
+    <head><meta charset="utf-8"></head>
+    <body>
+      <table border="1" style="border-collapse:collapse;font-family:Calibri,Arial,sans-serif;font-size:11pt">
+        <thead>
+          <tr style="background:#EA580C;color:#FFFFFF;font-weight:bold">
+            <th>Fecha</th>
+            <th>Estado</th>
+            <th>Producto</th>
+            <th>Planta / Bodega</th>
+            <th>Cant. OC</th>
+            <th>Cant. Recibida</th>
+            <th>Diferencia</th>
+            <th>Control OC vs Factura</th>
+            <th>Unidad</th>
+            <th>Proveedor</th>
+            <th>N° OC</th>
+            <th>N° Factura / Guía</th>
+            <th>Usuario</th>
+          </tr>
+        </thead>
+        <tbody>${rowsHTML}</tbody>
+      </table>
+    </body>
+    </html>`;
+
+  const blob = new Blob(["\uFEFF" + html], { type: "application/vnd.ms-excel;charset=utf-8;" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
-  a.download = `control_compras_110km_${new Date().toISOString().slice(0, 10)}.csv`;
+  a.download = `control_compras_110km_${new Date().toISOString().slice(0, 10)}.xls`;
   a.click();
 }
 
