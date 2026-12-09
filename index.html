@@ -367,16 +367,19 @@ function bodyBuy(body) {
   bindAutoComplete("b-loc-txt", locLabels, "b-qty");
   bindAutoComplete("b-sup", PROVEEDORES_110KM, "b-doc");
 
-  document.getElementById("f-buy").addEventListener("submit", async e => {
+    document.getElementById("f-buy").addEventListener("submit", async e => {
     e.preventDefault();
     const prodTxt = norm(document.getElementById("b-prod-txt").value);
     const locTxt = norm(document.getElementById("b-loc-txt").value);
+    const supTxt = norm(document.getElementById("b-sup").value);
 
     const prod = S.products.find(p => norm(`${p.name} (${p.unit})`) === prodTxt || norm(p.name) === prodTxt);
     const loc = S.locations.find(l => norm(l.name) === locTxt);
+    const sup = PROVEEDORES_110KM.find(s => norm(s) === supTxt);
 
     if (!prod) return setMsg("Selecciona un producto válido de la lista.", "err");
     if (!loc) return setMsg("Selecciona una planta/bodega válida de la lista.", "err");
+    if (!sup) return setMsg("Selecciona un proveedor válido de la lista.", "err");
 
     const btn = e.target.querySelector("button"); btn.disabled = true;
     const row = {
@@ -385,7 +388,7 @@ function bodyBuy(body) {
       kind: "in",
       status: "pending",
       quantity: Number(document.getElementById("b-qty").value),
-      supplier: document.getElementById("b-sup").value.trim() || null,
+      supplier: sup,
       document_ref: document.getElementById("b-doc").value.trim() || null
     };
     const { error } = await sb.from("movements").insert(row);
