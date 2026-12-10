@@ -131,6 +131,15 @@ async function loadAll() {
   S.stock = Object.values(map);
 }
 
+  function subscribe() {
+  if (S.channel) sb.removeChannel(S.channel);
+  S.channel = sb.channel("movimientos")
+    .on("postgres_changes", { event: "*", schema: "public", table: "movements" }, async () => {
+      await loadAll();
+      if (S.tab === "stock" || S.tab === "hist") renderBody();   // no pisa un formulario a medio llenar
+    })
+    .subscribe();
+
 function renderApp() {
   const tabs = [["stock", "Stock"], ["buy", "Compra"], ["in", "Llegada"], ["hist", "Historial"], ["cat", "Catálogo"]];
   $app.innerHTML = `
