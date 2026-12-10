@@ -438,6 +438,7 @@ function bindAutoComplete(inputId, optionsList, nextFocusId) {
 function bodyBuy(body) {
   const prodLabels = S.products.map(p => `${p.name} (${p.unit})`);
   const locLabels = S.locations.map(l => l.name);
+  const allSups = Array.from(new Set([...PROVEEDORES_110KM, ...(S.suppliers || []).map(s => s.name)])).sort();
 
   body.innerHTML = `
   <p class="muted sm" style="margin-top:0">Escribe las primeras letras y presiona <b>Enter</b> o <b>Tab</b> para autocompletar.</p>
@@ -460,7 +461,7 @@ function bodyBuy(body) {
     <label for="b-sup">Proveedor</label>
   <input id="b-sup" list="dl-sups" type="text" required placeholder="Ej: dipr, segurycel...">
     <datalist id="dl-sups">
-      ${PROVEEDORES_110KM.map(s => `<option value="${esc(s)}"></option>`).join("")}
+      ${allSups.map(s => `<option value="${esc(s)}"></option>`).join("")}
     </datalist>
 
     <label for="b-doc">N° Orden de Compra (OC)</label>
@@ -473,7 +474,7 @@ function bodyBuy(body) {
   // Activar autocompletado rápido con Enter / Tab
   bindAutoComplete("b-prod-txt", prodLabels, "b-loc-txt");
   bindAutoComplete("b-loc-txt", locLabels, "b-qty");
-  bindAutoComplete("b-sup", PROVEEDORES_110KM, "b-doc");
+  bindAutoComplete("b-sup", allSups, "b-doc");
 
     document.getElementById("f-buy").addEventListener("submit", async e => {
     e.preventDefault();
@@ -483,7 +484,7 @@ function bodyBuy(body) {
 
     const prod = S.products.find(p => norm(`${p.name} (${p.unit})`) === prodTxt || norm(p.name) === prodTxt);
     const loc = S.locations.find(l => norm(l.name) === locTxt);
-    const sup = PROVEEDORES_110KM.find(s => norm(s) === supTxt);
+    const sup = allSups.find(s => norm(s) === supTxt);
 
     if (!prod) return setMsg("Selecciona un producto válido de la lista.", "err");
     if (!loc) return setMsg("Selecciona una planta/bodega válida de la lista.", "err");
@@ -746,33 +747,6 @@ function bodyHist(body) {
       return `<article class="card mov"><div class="dot in">${svg("in", 20)}</div>
         <div class="body"><div class="name">${esc((m.products || {}).name)} ${badge}</div><div class="muted sm">${detail}</div>
         ${m.note ? `<div class="sm" style="color:#B91C1C;font-weight:600;margin-top:2px">Motivo: ${esc(m.note)}</div>` : ""}
-        <div class="muted sm">${esc(m.user_email)} · ${esc(new Date(m.created_at).toLocaleString("es-CL", { dateStyle: "short", timeStyle: "short" }))}</div></div>
-        <div class="amt in">${isPending ? "" : "+"}${fmt(m.quantity)}</div></article>`;
-    }).join("")}`;
-
-  document.getElementById("btn-excel").addEventListener("click", exportMovsCSV);
-}
-
-/* ---- Historial ---- */
-function bodyHist(body) {
-  if (!S.movs.length) { body.innerHTML = `<p class="empty">Todavía no hay movimientos.</p>`; return; }
-  body.innerHTML = `
-    <button class="btn" type="button" id="btn-excel" style="margin:0 0 12px;background:#15803D">⬇ Descargar Excel (Control OC vs Factura)</button>
-    ${S.movs.map(m => {
-      const isPending = m.status === "pending";
-      const exp = m.expected_qty != null ? Number(m.expected_qty) : Number(m.quantity);
-      const diff = Number(m.quantity) - exp;
-      const hasDiff = !isPending && diff !== 0;
-      const badge = isPending ? '<span class="pill warn">En tránsito</span>' : (hasDiff ? `<span class="pill bad">Diferencia (${diff > 0 ? "+" : ""}${diff})</span>` : '');
-      const docInfo = [
-        m.document_ref ? "OC: " + esc(m.document_ref) : "",
-        m.invoice_ref ? "Fact/Guía: " + esc(m.invoice_ref) : ""
-      ].filter(Boolean).join(" · ");
-      const detail = isPending
-        ? `Compra en tránsito a ${esc((m.locations || {}).name)}${docInfo ? " · " + docInfo : ""}`
-        : `Llegó a ${esc((m.locations || {}).name)}${m.supplier ? " · " + esc(m.supplier) : ""}${docInfo ? " · " + docInfo : ""}`;
-      return `<article class="card mov"><div class="dot in">${svg("in", 20)}</div>
-        <div class="body"><div class="name">${esc((m.products || {}).name)} ${badge}</div><div class="muted sm">${detail}</div>
         <div class="muted sm">${esc(m.user_email)} · ${esc(new Date(m.created_at).toLocaleString("es-CL", { dateStyle: "short", timeStyle: "short" }))}</div></div>
         <div class="amt in">${isPending ? "" : "+"}${fmt(m.quantity)}</div></article>`;
     }).join("")}`;
