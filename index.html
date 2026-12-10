@@ -131,15 +131,6 @@ async function loadAll() {
   S.stock = Object.values(map);
 }
 
-  function subscribe() {
-  if (S.channel) sb.removeChannel(S.channel);
-  S.channel = sb.channel("movimientos")
-    .on("postgres_changes", { event: "*", schema: "public", table: "movements" }, async () => {
-      await loadAll();
-      if (S.tab === "stock" || S.tab === "hist") renderBody();   // no pisa un formulario a medio llenar
-    })
-    .subscribe();
-
 function renderApp() {
   const tabs = [["stock", "Stock"], ["buy", "Compra"], ["in", "Llegada"], ["hist", "Historial"], ["cat", "Catálogo"]];
   $app.innerHTML = `
@@ -247,7 +238,7 @@ function renderBody() {
 }
 
 
-/* ---- Stock (Resumen + Desplegable de Productos con lupita y orden) ---- */
+/* ---- Stock (con filtro por planta/bodega) ---- */
 function totals(locFilterId = "") {
   const t = {};
   S.stock.forEach(r => {
@@ -260,23 +251,13 @@ function totals(locFilterId = "") {
 }
 
 function stockListHTML() {
-  if (!S.products.length) return `<p class="empty">Aún no hay productos en el catálogo.</p>`;
+  if (!S.products.length) return `<p class="empty">Aún no hay productos. Agrega el primero más abajo.</p>`;
   const f = norm(S.filter);
   const locId = S.stockLocId || "";
-  const sortMode = S.stockSort || "az";
   const t = totals(locId);
 
-  let items = S.products.filter(p => !f || norm(p.name).includes(f) || norm(p.sku).includes(f));
-  if (!items.length) return `<p class="empty">Sin resultados para "${esc(S.filter)}".</p>`;
-
-  items = [...items].sort((a, b) => {
-    const qa = (t[a.id] || { total: 0 }).total;
-    const qb = (t[b.id] || { total: 0 }).total;
-    if (sortMode === "za") return b.name.localeCompare(a.name, "es");
-    if (sortMode === "qty_desc") return qb - qa || a.name.localeCompare(b.name, "es");
-    if (sortMode === "qty_asc") return qa - qb || a.name.localeCompare(b.name, "es");
-    return a.name.localeCompare(b.name, "es");
-  });
+  const items = S.products.filter(p => !f || norm(p.name).includes(f) || norm(p.sku).includes(f));
+  if (!items.length) return `<p class="empty">Sin resultados.</p>`;
 
   return items.map(p => {
     const info = t[p.id] || { total: 0, loc: [] };
@@ -290,78 +271,65 @@ function stockListHTML() {
 
 function bodyStock(body) {
   const locId = S.stockLocId || "";
-  const sortMode = S.stockSort || "az";
-  const isOpen = S.stockOpen === true;
-  const t = totals(locId);
-
-  const conStock = S.products.filter(p => (t[p.id] || { total: 0 }).total > 0).length;
-  const bajoMin = S.products.filter(p => {
-    const tot = (t[p.id] || { total: 0 }).total;
-    return tot > 0 && Number(p.min_stock) > 0 && tot <= Number(p.min_stock);
-  }).length;
-
   body.innerHTML = `
-    <label for="st-loc" style="margin-top:0">Sucursal / Planta</label>
+    <label for="st-loc" style="margin-top:0">Ver stock por planta / bodega</label>
     <select id="st-loc">
       <option value="">Todas las plantas (Total empresa)</option>
       ${S.locations.map(l => `<option value="${esc(l.id)}" ${l.id === locId ? "selected" : ""}>${esc(l.name)}</option>`).join("")}
     </select>
 
-    <div style="display:flex;gap:10px;margin-top:12px">
-      <div class="card" style="flex:1;margin:0;flex-direction:column;align-items:flex-start;padding:12px">
-        <span class="muted sm">Con stock</span>
-        <span style="font-size:22px;font-weight:800;color:var(--ok)">${conStock}</span>
-      </div>
-      <div class="card" style="flex:1;margin:0;flex-direction:column;align-items:flex-start;padding:12px">
-        <span class="muted sm">Bajo mínimo</span>
-        <span style="font-size:22px;font-weight:800;color:var(--warn)">${bajoMin}</span>
-      </div>
-      <div class="card" style="flex:1;margin:0;flex-direction:column;align-items:flex-start;padding:12px">
-        <span class="muted sm">Catálogo</span>
-        <span style="font-size:22px;font-weight:800">${S.products.length}</span>
-      </div>
-    </div>
+    <label for="q" class="muted">Buscar producto</label>
+    <input id="q" type="search" placeholder="Nombre o código..." value="${esc(S.filter)}">
+    <div id="list">${stockListHTML()}</div>
 
-    <details class="add" id="det-prods" ${isOpen ? "open" : ""} style="margin-top:16px">
-      <summary style="font-size:16px">📦 Ver lista de Productos (${S.products.length})</summary>
-      <div style="padding-top:6px">
-        <div style="display:flex;gap:8px;align-items:center">
-          <input id="q" type="search" placeholder="🔍 Buscar producto..." value="${esc(S.filter)}" style="flex:2">
-          <select id="st-sort" style="flex:1;font-size:14px;padding:0 10px">
-            <option value="az" ${sortMode === "az" ? "selected" : ""}>A → Z</option>
-            <option value="za" ${sortMode === "za" ? "selected" : ""}>Z → A</option>
-            <option value="qty_desc" ${sortMode === "qty_desc" ? "selected" : ""}>Mayor cant.</option>
-            <option value="qty_asc" ${sortMode === "qty_asc" ? "selected" : ""}>Menor cant.</option>
-          </select>
-        </div>
-        <div id="list">${isOpen ? stockListHTML() : ""}</div>
-      </div>
+    <details class="add"><summary>+ Agregar producto</summary>
+      <form id="f-prod">
+        <label for="p-name">Nombre</label><input id="p-name" type="text" required>
+        <label for="p-sku">Código interno (opcional)</label><input id="p-sku" type="text">
+        <label for="p-unit">Unidad</label><select id="p-unit">${UNITS.map(u => `<option>${esc(u)}</option>`).join("")}</select>
+        <label for="p-min">Stock mínimo (para avisar cuando falte)</label><input id="p-min" type="number" inputmode="decimal" step="any" min="0" value="0">
+        <button class="btn" type="submit">Guardar producto</button>
+        <p class="msg" id="msg" role="status"></p>
+      </form>
+    </details>
+    <details class="add"><summary>+ Agregar bodega</summary>
+      <form id="f-loc">
+        <label for="l-name">Nombre de la bodega</label><input id="l-name" type="text" required>
+        <button class="btn" type="submit">Guardar bodega</button>
+        <p class="msg" id="msg2" role="status"></p>
+      </form>
     </details>`;
-
-  const det = document.getElementById("det-prods");
-  det.addEventListener("toggle", () => {
-    S.stockOpen = det.open;
-    if (det.open) document.getElementById("list").innerHTML = stockListHTML();
-  });
 
   document.getElementById("st-loc").addEventListener("change", e => {
     S.stockLocId = e.target.value;
-    bodyStock(body);
-  });
-
-  document.getElementById("st-sort").addEventListener("change", e => {
-    S.stockSort = e.target.value;
     document.getElementById("list").innerHTML = stockListHTML();
   });
-
   document.getElementById("q").addEventListener("input", e => {
     S.filter = e.target.value;
     document.getElementById("list").innerHTML = stockListHTML();
   });
-
   document.getElementById("list").addEventListener("click", e => {
     const b = e.target.closest("button[data-qr]"); if (!b) return;
     const p = S.products.find(x => x.id === b.dataset.qr); if (p) showQR(p);
+  });
+  document.getElementById("f-prod").addEventListener("submit", async e => {
+    e.preventDefault();
+    const row = {
+      name: document.getElementById("p-name").value.trim(),
+      sku: document.getElementById("p-sku").value.trim() || null,
+      unit: document.getElementById("p-unit").value,
+      min_stock: Number(document.getElementById("p-min").value) || 0
+    };
+    const { error } = await sb.from("products").insert(row);
+    if (error) return setMsg("No se pudo guardar: " + error.message, "err");
+    await loadAll(); renderBody();
+  });
+  document.getElementById("f-loc").addEventListener("submit", async e => {
+    e.preventDefault();
+    const { error } = await sb.from("locations").insert({ name: document.getElementById("l-name").value.trim() });
+    const el = document.getElementById("msg2");
+    if (error) { el.textContent = "No se pudo guardar: " + error.message; el.className = "msg err"; return; }
+    await loadAll(); renderBody();
   });
 }
 
@@ -719,69 +687,33 @@ function bodyHist(body) {
   document.getElementById("btn-excel").addEventListener("click", exportMovsCSV);
 }
 
-/* ---- 5. Catálogo (Agregar Productos, Sucursales y Proveedores) ---- */
-function bodyCatalog(body) {
+/* ---- Historial ---- */
+function bodyHist(body) {
+  if (!S.movs.length) { body.innerHTML = `<p class="empty">Todavía no hay movimientos.</p>`; return; }
   body.innerHTML = `
-    <p class="muted sm" style="margin-top:0">Agrega nuevos productos, sucursales o proveedores oficiales para todo el equipo.</p>
+    <button class="btn" type="button" id="btn-excel" style="margin:0 0 12px;background:#15803D">⬇ Descargar Excel (Control OC vs Factura)</button>
+    ${S.movs.map(m => {
+      const isPending = m.status === "pending";
+      const exp = m.expected_qty != null ? Number(m.expected_qty) : Number(m.quantity);
+      const diff = Number(m.quantity) - exp;
+      const hasDiff = !isPending && diff !== 0;
+      const badge = isPending ? '<span class="pill warn">En tránsito</span>' : (hasDiff ? `<span class="pill bad">Diferencia (${diff > 0 ? "+" : ""}${diff})</span>` : '');
+      const docInfo = [
+        m.document_ref ? "OC: " + esc(m.document_ref) : "",
+        m.invoice_ref ? "Fact/Guía: " + esc(m.invoice_ref) : ""
+      ].filter(Boolean).join(" · ");
+      const detail = isPending
+        ? `Compra en tránsito a ${esc((m.locations || {}).name)}${docInfo ? " · " + docInfo : ""}`
+        : `Llegó a ${esc((m.locations || {}).name)}${m.supplier ? " · " + esc(m.supplier) : ""}${docInfo ? " · " + docInfo : ""}`;
+      return `<article class="card mov"><div class="dot in">${svg("in", 20)}</div>
+        <div class="body"><div class="name">${esc((m.products || {}).name)} ${badge}</div><div class="muted sm">${detail}</div>
+        <div class="muted sm">${esc(m.user_email)} · ${esc(new Date(m.created_at).toLocaleString("es-CL", { dateStyle: "short", timeStyle: "short" }))}</div></div>
+        <div class="amt in">${isPending ? "" : "+"}${fmt(m.quantity)}</div></article>`;
+    }).join("")}`;
 
-    <details class="add" open><summary>+ Agregar nuevo Producto</summary>
-      <form id="f-prod">
-        <label for="p-name">Nombre del producto *</label><input id="p-name" type="text" required placeholder="Ej: GUANTE NITRILO XL">
-        <label for="p-sku">Código interno (opcional)</label><input id="p-sku" type="text" placeholder="Ej: 200855">
-        <label for="p-unit">Unidad de medida</label><select id="p-unit">${UNITS.map(u => `<option>${esc(u)}</option>`).join("")}</select>
-        <label for="p-min">Stock mínimo (alerta)</label><input id="p-min" type="number" inputmode="decimal" step="any" min="0" value="5">
-        <button class="btn" type="submit">Guardar producto</button>
-        <p class="msg" id="msg-p" role="status"></p>
-      </form>
-    </details>
-
-    <details class="add"><summary>+ Agregar nueva Sucursal / Planta</summary>
-      <form id="f-loc">
-        <label for="l-name">Nombre de la sucursal o bodega *</label><input id="l-name" type="text" required placeholder="Ej: Agrosuper Rancagua">
-        <button class="btn" type="submit">Guardar sucursal</button>
-        <p class="msg" id="msg-l" role="status"></p>
-      </form>
-    </details>
-
-    <details class="add"><summary>+ Agregar nuevo Proveedor</summary>
-      <form id="f-sup">
-        <label for="s-name">Nombre o Razón Social del proveedor *</label><input id="s-name" type="text" required placeholder="Ej: QUIMICA INDUSTRIAL SPA">
-        <button class="btn" type="submit">Guardar proveedor</button>
-        <p class="msg" id="msg-s" role="status"></p>
-      </form>
-    </details>
-  `;
-
-  document.getElementById("f-prod").addEventListener("submit", async e => {
-    e.preventDefault();
-    const row = {
-      name: document.getElementById("p-name").value.trim().toUpperCase(),
-      sku: document.getElementById("p-sku").value.trim() || null,
-      unit: document.getElementById("p-unit").value,
-      min_stock: Number(document.getElementById("p-min").value) || 0
-    };
-    const { error } = await sb.from("products").insert(row);
-    if (error) return setMsg("Error: " + error.message, "err", "msg-p");
-    await loadAll(); bodyCatalog(body); setMsg("¡Producto agregado al catálogo!", "ok", "msg-p");
-  });
-
-  document.getElementById("f-loc").addEventListener("submit", async e => {
-    e.preventDefault();
-    const name = document.getElementById("l-name").value.trim();
-    const { error } = await sb.from("locations").insert({ name });
-    if (error) return setMsg("Error: " + error.message, "err", "msg-l");
-    await loadAll(); bodyCatalog(body); setMsg("¡Sucursal agregada!", "ok", "msg-l");
-  });
-
-  document.getElementById("f-sup").addEventListener("submit", async e => {
-    e.preventDefault();
-    const name = document.getElementById("s-name").value.trim().toUpperCase();
-    const { error } = await sb.from("suppliers").insert({ name });
-    if (error) return setMsg("Error: " + error.message, "err", "msg-s");
-    await loadAll(); bodyCatalog(body); setMsg("¡Proveedor agregado!", "ok", "msg-s");
-  });
+  document.getElementById("btn-excel").addEventListener("click", exportMovsCSV);
 }
-    
+
 /* ---------- arranque ---------- */
 (async function boot() {
   const { data } = await sb.auth.getSession();
