@@ -687,33 +687,6 @@ function bodyHist(body) {
   document.getElementById("btn-excel").addEventListener("click", exportMovsCSV);
 }
 
-/* ---- Historial ---- */
-function bodyHist(body) {
-  if (!S.movs.length) { body.innerHTML = `<p class="empty">Todavía no hay movimientos.</p>`; return; }
-  body.innerHTML = `
-    <button class="btn" type="button" id="btn-excel" style="margin:0 0 12px;background:#15803D">⬇ Descargar Excel (Control OC vs Factura)</button>
-    ${S.movs.map(m => {
-      const isPending = m.status === "pending";
-      const exp = m.expected_qty != null ? Number(m.expected_qty) : Number(m.quantity);
-      const diff = Number(m.quantity) - exp;
-      const hasDiff = !isPending && diff !== 0;
-      const badge = isPending ? '<span class="pill warn">En tránsito</span>' : (hasDiff ? `<span class="pill bad">Diferencia (${diff > 0 ? "+" : ""}${diff})</span>` : '');
-      const docInfo = [
-        m.document_ref ? "OC: " + esc(m.document_ref) : "",
-        m.invoice_ref ? "Fact/Guía: " + esc(m.invoice_ref) : ""
-      ].filter(Boolean).join(" · ");
-      const detail = isPending
-        ? `Compra en tránsito a ${esc((m.locations || {}).name)}${docInfo ? " · " + docInfo : ""}`
-        : `Llegó a ${esc((m.locations || {}).name)}${m.supplier ? " · " + esc(m.supplier) : ""}${docInfo ? " · " + docInfo : ""}`;
-      return `<article class="card mov"><div class="dot in">${svg("in", 20)}</div>
-        <div class="body"><div class="name">${esc((m.products || {}).name)} ${badge}</div><div class="muted sm">${detail}</div>
-        <div class="muted sm">${esc(m.user_email)} · ${esc(new Date(m.created_at).toLocaleString("es-CL", { dateStyle: "short", timeStyle: "short" }))}</div></div>
-        <div class="amt in">${isPending ? "" : "+"}${fmt(m.quantity)}</div></article>`;
-    }).join("")}`;
-
-  document.getElementById("btn-excel").addEventListener("click", exportMovsCSV);
-}
-
 /* ---------- arranque ---------- */
 (async function boot() {
   const { data } = await sb.auth.getSession();
