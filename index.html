@@ -103,21 +103,23 @@ const S = {
   products: [], locations: [], stock: [], movs: [],
   channel: null
 };
-const TITLES = { stock: "Stock", buy: "Registrar compra (OC)", in: "Confirmar llegada", hist: "Movimientos" };
+const TITLES = { stock: "Stock", buy: "Registrar compra", in: "Confirmar llegada", hist: "Movimientos", cat: "Catálogo" };
 const locName = id => (S.locations.find(l => l.id === id) || {}).name || "—";
 
 /* ---------- datos ---------- */
 async function loadAll() {
-  const [p, l, m] = await Promise.all([
+  const [p, l, m, sup] = await Promise.all([
     sb.from("products").select("*").eq("active", true).order("name"),
     sb.from("locations").select("*").order("name"),
-    sb.from("movements").select("*, products(name,unit), locations(name)").order("created_at", { ascending: false }).limit(150)
+    sb.from("movements").select("*, products(name,unit), locations(name)").order("created_at", { ascending: false }).limit(150),
+    sb.from("suppliers").select("*").eq("active", true).order("name")
   ]);
-  const err = p.error || l.error || m.error;
+  const err = p.error || l.error || m.error || sup.error;
   if (err) { console.error(err); setMsg("No se pudieron cargar los datos: " + err.message, "err"); }
   S.products = p.data || [];
   S.locations = l.data || [];
   S.movs = m.data || [];
+  S.suppliers = sup.data || [];
 
   const map = {};
   S.movs.forEach(mv => {
@@ -129,14 +131,27 @@ async function loadAll() {
   S.stock = Object.values(map);
 }
 
-function subscribe() {
-  if (S.channel) sb.removeChannel(S.channel);
-  S.channel = sb.channel("movimientos")
-    .on("postgres_changes", { event: "*", schema: "public", table: "movements" }, async () => {
-      await loadAll();
-      if (S.tab === "stock" || S.tab === "hist") renderBody();   // no pisa un formulario a medio llenar
-    })
-    .subscribe();
+function renderApp() {
+  const tabs = [["stock", "Stock"], ["buy", "Compra"], ["in", "Llegada"], ["hist", "Historial"], ["cat", "Catálogo"]];
+  $app.innerHTML = `
+  <header><h1 id="title"></h1><button class="link" id="out">Salir</button></header>
+  <section id="body"></section>
+  <nav aria-label="Secciones">${tabs.map(([k, t]) =>
+    `<button data-tab="${k}" class="${S.tab === k ? "on" : ""}" ${S.tab === k ? 'aria-current="page"' : ""}>${svg(k === "buy" ? "in" : (k === "cat" ? "out" : k))}${t}</button>`).join("")}</nav>`;
+  document.getElementById("out").addEventListener("click", () => sb.auth.signOut());
+  document.querySelectorAll("nav button").forEach(b => b.addEventListener("click", () => { S.tab = b.dataset.tab; renderApp(); }));
+  renderBody();
+}
+
+function renderBody() {
+  stopScan();
+  const body = document.getElementById("body"); if (!body) return;
+  document.getElementById("title").textContent = TITLES[S.tab];
+  if (S.tab === "stock") bodyStock(body);
+  else if (S.tab === "hist") bodyHist(body);
+  else if (S.tab === "buy") bodyBuy(body);
+  else if (S.tab === "in") bodyArrive(body);
+  else bodyCatalog(body);
 }
 
 /* ---------- sesión ---------- */
