@@ -8,67 +8,62 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#C2410C">
 <style>
-:root{--bg:#F4F5F7;--card:#FFFFFF;--ink:#111827;--muted:#6B7280;--line:#E5E7EB;--field:#D1D5DB;--accent:#EA580C;--accent-dark:#C2410C;--ok:#15803D;--okbg:#DCFCE7;--warn:#B45309;--warnbg:#FEF3C7;--bad:#B91C1C;--badbg:#FEE2E2}
+:root{--bg:#F6F5F1;--ink:#16181D;--muted:#5B6068;--line:#E2DFD6;--field:#C9C5B8;--accent:#C2410C;--ok:#166534;--okbg:#E3F4E8;--warn:#92400E;--warnbg:#FEF3C7;--bad:#B91C1C;--badbg:#FBE6E6}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.45}
-#app{max-width:520px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;background:var(--bg)}
-header{display:flex;justify-content:space-between;align-items:center;padding:18px 20px;background:var(--accent);color:#fff;box-shadow:0 2px 8px rgba(234,88,12,.25)}
-header h1{margin:0;font-size:22px;font-weight:700;letter-spacing:-.02em;color:#fff}
-header .link{color:#fff;background:rgba(255,255,255,.16);padding:6px 12px;border-radius:8px;font-size:13px}
-section{flex:1;padding:14px 18px 96px}
-nav{position:fixed;bottom:0;left:0;right:0;max-width:520px;margin:0 auto;height:68px;background:#fff;border-top:1px solid var(--line);display:flex;box-shadow:0 -2px 10px rgba(0,0,0,.04)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.4}
+#app{max-width:520px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column}
+header{display:flex;justify-content:space-between;align-items:center;padding:20px 20px 8px}
+h1{margin:0;font-size:26px;letter-spacing:-.02em}
+section{flex:1;padding:8px 20px 96px}
+nav{position:fixed;bottom:0;left:0;right:0;max-width:520px;margin:0 auto;height:68px;background:#fff;border-top:1px solid var(--line);display:flex;z-index:10}
 nav button{flex:1;border:0;background:none;font:inherit;font-size:12px;font-weight:600;color:var(--muted);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;cursor:pointer}
 nav button.on{color:var(--accent)}
-label{display:block;margin:14px 0 6px;font-size:13px;font-weight:600;color:#374151}
-input,select{width:100%;height:48px;border:1.5px solid var(--field);border-radius:12px;padding:0 14px;font:inherit;font-size:16px;background:#fff;color:var(--ink);transition:border-color .15s}
-input:focus,select:focus{border-color:var(--accent);outline:3px solid rgba(234,88,12,.2)}
-.btn{width:100%;height:50px;margin-top:20px;border:0;border-radius:12px;background:var(--accent);color:#fff;font:inherit;font-size:16px;font-weight:600;cursor:pointer;box-shadow:0 2px 6px rgba(234,88,12,.3)}
-.btn:hover{background:var(--accent-dark)}
+label{display:block;margin:14px 0 6px;font-size:14px;font-weight:600}
+input,select{width:100%;height:48px;border:1.5px solid var(--field);border-radius:12px;padding:0 14px;font:inherit;font-size:16px;background:#fff;color:var(--ink)}
+input:focus,select:focus,button:focus-visible,summary:focus-visible{outline:3px solid #F4B183;outline-offset:1px}
+.btn{width:100%;height:52px;margin-top:18px;border:0;border-radius:12px;background:var(--accent);color:#fff;font:inherit;font-size:16px;font-weight:600;cursor:pointer}
+.btn-sec{width:100%;height:44px;margin-top:12px;border:1.5px solid var(--field);border-radius:12px;background:#fff;color:var(--ink);font:inherit;font-size:14px;font-weight:600;cursor:pointer}
 .btn:disabled{opacity:.6}
 .link{border:0;background:none;color:var(--muted);font:inherit;font-size:14px;font-weight:600;cursor:pointer;padding:8px}
 .muted{color:var(--muted)}.sm{font-size:13px}
 .msg{min-height:20px;margin:12px 0 0;font-size:14px;font-weight:600}
 .msg.err{color:var(--bad)}.msg.ok{color:var(--ok)}
-.card{display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-top:10px;box-shadow:0 1px 3px rgba(0,0,0,.04)}
-.name{font-size:15px;font-weight:700;color:var(--ink)}
+.card{display:flex;justify-content:space-between;align-items:center;gap:12px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-top:10px}
+.name{font-size:16px;font-weight:600}
 .right{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex-shrink:0}
-.qty{font-size:20px;font-weight:800;color:var(--ink)}.unit{font-size:12px;font-weight:500;color:var(--muted)}
-.pill{font-size:11px;font-weight:700;border-radius:999px;padding:3px 9px}
+.qty{font-size:20px;font-weight:700}.unit{font-size:13px;font-weight:500;color:var(--muted)}
+.pill{font-size:12px;font-weight:600;border-radius:999px;padding:3px 8px}
 .pill.ok{color:var(--ok);background:var(--okbg)}.pill.warn{color:var(--warn);background:var(--warnbg)}.pill.bad{color:var(--bad);background:var(--badbg)}
-.empty{text-align:center;color:var(--muted);padding:32px 8px}
-.login-wrap{min-height:100vh;background:var(--bg);display:flex;flex-direction:column}
-.login-hero{background:var(--accent);color:#fff;padding:36px 24px 48px;border-radius:0 0 28px 28px;text-align:center;box-shadow:0 4px 14px rgba(234,88,12,.25)}
-.login-hero .logo{width:52px;height:52px;border-radius:14px;background:rgba(255,255,255,.18);color:#fff;display:flex;align-items:center;justify-content:center;margin:0 auto 12px}
-.login-hero h1{margin:0;font-size:24px;color:#fff}
-.login-card{background:#fff;margin:-28px 18px 24px;padding:24px 20px;border-radius:20px;border:1px solid var(--line);box-shadow:0 8px 24px rgba(0,0,0,.06)}
-.login-card h2{margin:0 0 4px;font-size:20px}
-details.add{margin-top:18px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:4px 16px 16px}
-details.add summary{cursor:pointer;font-weight:600;padding:12px 0;color:var(--accent)}
+.empty{text-align:center;color:var(--muted);padding:24px 8px;background:#fff;border:1px dashed var(--field);border-radius:14px;margin-top:12px}
+.login{padding:48px 24px}
+.logo{width:44px;height:44px;border-radius:11px;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;margin-bottom:40px}
+details.add{margin-top:14px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:4px 16px 16px}
+details.add summary{cursor:pointer;font-weight:600;padding:12px 0}
 .mov{display:flex;align-items:center;gap:12px}
 .dot{width:40px;height:40px;border-radius:999px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
 .dot.in{background:var(--okbg);color:var(--ok)}.dot.out{background:var(--badbg);color:var(--bad)}
 .mov .body{flex:1;min-width:0}
 .mov .amt{font-size:18px;font-weight:700}.amt.in{color:var(--ok)}.amt.out{color:var(--bad)}
 .box{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;margin:24px 20px}
-code{background:#F3F4F6;padding:2px 6px;border-radius:5px}
-.scan{width:100%;height:50px;margin-top:4px;border:2px dashed var(--accent);color:var(--accent);background:#FFF7ED;border-radius:12px;font:inherit;font-size:15px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px}
+code{background:#ECE9DF;padding:1px 5px;border-radius:5px}
+.scan{width:100%;height:52px;margin-top:4px;border:2px dashed var(--accent);color:var(--accent);background:#fff;border-radius:12px;font:inherit;font-size:16px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px}
 #reader{display:none;margin-top:12px;border-radius:12px;overflow:hidden;background:#000}
-.qrbtn{border:1px solid var(--field);background:#F9FAFB;border-radius:8px;font:inherit;font-size:11px;font-weight:600;padding:4px 8px;cursor:pointer;color:#374151}
+.qrbtn{border:1px solid var(--field);background:#fff;border-radius:8px;font:inherit;font-size:12px;font-weight:600;padding:4px 8px;cursor:pointer;color:var(--muted)}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.grid-2 select{height:42px;font-size:14px;padding:0 10px}
 dialog{border:0;border-radius:16px;padding:20px;text-align:center;max-width:320px;width:90%}
 dialog::backdrop{background:rgba(0,0,0,.5)}
 </style>
-
 </head>
 <body>
 <div id="app"></div>
-
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.4/build/qrcode.min.js"></script>
+<script src="https://jsdelivr.net"></script>
+<script src="https://jsdelivr.net"></script>
+<script src="https://jsdelivr.net"></script>
 <script src="config.js"></script>
 <script>
 "use strict";
-
+  
 /* ---------- utilidades ---------- */
 const $app = document.getElementById("app");
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -99,59 +94,43 @@ const sb = supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY);
 const S = {
   user: null, allowed: null, booted: false,
   loginStep: "email", email: "",
-  tab: "stock", filter: "",
+  tab: "stock", 
+  filter: "",
+  filterLoc: "",
+  sortBy: "name-asc",
+  showAll: false,
   products: [], locations: [], stock: [], movs: [],
+  suppliers: JSON.parse(localStorage.getItem("inv110_suppliers") || "[]"),
   channel: null
 };
-const TITLES = { stock: "Stock", buy: "Registrar compra", in: "Confirmar llegada", hist: "Movimientos", cat: "Catálogo" };
+const TITLES = { stock: "Stock", in: "Registrar ingreso", out: "Registrar salida", hist: "Movimientos" };
 const locName = id => (S.locations.find(l => l.id === id) || {}).name || "—";
 
 /* ---------- datos ---------- */
 async function loadAll() {
-  const [p, l, m, sup] = await Promise.all([
+  const [p, l, s, m] = await Promise.all([
     sb.from("products").select("*").eq("active", true).order("name"),
     sb.from("locations").select("*").order("name"),
-    sb.from("movements").select("*, products(name,unit), locations(name)").order("created_at", { ascending: false }).limit(150),
-    sb.from("suppliers").select("*").eq("active", true).order("name")
+    sb.from("stock_by_location").select("*"),
+    sb.from("movements").select("*, products(name,unit), locations(name)").order("created_at", { ascending: false }).limit(60)
   ]);
-  const err = p.error || l.error || m.error || sup.error;
+  const err = p.error || l.error || s.error || m.error;
   if (err) { console.error(err); setMsg("No se pudieron cargar los datos: " + err.message, "err"); }
-  S.products = p.data || [];
-  S.locations = l.data || [];
-  S.movs = m.data || [];
-  S.suppliers = sup.data || [];
-
-  const map = {};
-  S.movs.forEach(mv => {
-    if (mv.kind === "in" && mv.status === "pending") return;
-    const key = mv.product_id + "_" + mv.location_id;
-    if (!map[key]) map[key] = { product_id: mv.product_id, location_id: mv.location_id, qty: 0 };
-    map[key].qty += (mv.kind === "in" ? Number(mv.quantity) : -Number(mv.quantity));
-  });
-  S.stock = Object.values(map);
+  S.products = p.data || []; S.locations = l.data || []; S.stock = s.data || []; S.movs = m.data || [];
+  
+  const histSuppliers = S.movs.map(x => x.supplier).filter(Boolean);
+  S.suppliers = Array.from(new Set([...S.suppliers, ...histSuppliers])).sort();
+  localStorage.setItem("inv110_suppliers", JSON.stringify(S.suppliers));
 }
 
-function renderApp() {
-  const tabs = [["stock", "Stock"], ["buy", "Compra"], ["in", "Llegada"], ["hist", "Historial"], ["cat", "Catálogo"]];
-  $app.innerHTML = `
-  <header><h1 id="title"></h1><button class="link" id="out">Salir</button></header>
-  <section id="body"></section>
-  <nav aria-label="Secciones">${tabs.map(([k, t]) =>
-    `<button data-tab="${k}" class="${S.tab === k ? "on" : ""}" ${S.tab === k ? 'aria-current="page"' : ""}>${svg(k === "buy" ? "in" : (k === "cat" ? "out" : k))}${t}</button>`).join("")}</nav>`;
-  document.getElementById("out").addEventListener("click", () => sb.auth.signOut());
-  document.querySelectorAll("nav button").forEach(b => b.addEventListener("click", () => { S.tab = b.dataset.tab; renderApp(); }));
-  renderBody();
-}
-
-function renderBody() {
-  stopScan();
-  const body = document.getElementById("body"); if (!body) return;
-  document.getElementById("title").textContent = TITLES[S.tab];
-  if (S.tab === "stock") bodyStock(body);
-  else if (S.tab === "hist") bodyHist(body);
-  else if (S.tab === "buy") bodyBuy(body);
-  else if (S.tab === "in") bodyArrive(body);
-  else bodyCatalog(body);
+function subscribe() {
+  if (S.channel) sb.removeChannel(S.channel);
+  S.channel = sb.channel("movimientos")
+    .on("postgres_changes", { event: "*", schema: "public", table: "movements" }, async () => {
+      await loadAll();
+      if (S.tab === "stock" || S.tab === "hist") renderBody();
+    })
+    .subscribe();
 }
 
 /* ---------- sesión ---------- */
@@ -174,39 +153,51 @@ function render() {
 }
 
 function renderLogin() {
+  const emailStep = S.loginStep === "email";
   $app.innerHTML = `
-  <div class="login-wrap">
-    <div class="login-hero">
-      <div class="logo">${svg("stock", 28)}</div>
-      <h1>Inventario 110km</h1>
-      <p style="margin:4px 0 0;font-size:13px;opacity:.9">Control de Bodegas e Insumos</p>
-    </div>
-    <main class="login-card">
-      <h2>Iniciar sesión</h2>
-      <p class="muted sm" style="margin-top:0">Ingresa con tu correo y contraseña asignada.</p>
-      <form id="f-pass">
-        <label for="email">Correo electrónico</label>
-        <input id="email" type="email" required autocomplete="email" placeholder="nombre@110km.cl" value="${esc(S.email)}">
-        <label for="pass">Contraseña</label>
-        <input id="pass" type="password" required autocomplete="current-password" placeholder="••••••••">
-        <button class="btn" type="submit">Iniciar sesión</button>
-      </form>
-      <p class="msg" id="msg" role="status"></p>
-    </main>
-  </div>`;
+  <main class="login">
+    <div class="logo">${svg("stock", 26)}</div>
+    <h1>Inventario</h1>
+    <p class="muted">Entra con tu correo de la empresa para ver el stock y registrar entradas y salidas.</p>
+    ${emailStep ? `
+    <form id="f-email">
+      <label for="email">Correo de la empresa</label>
+      <input id="email" type="email" required autocomplete="email" value="${esc(S.email)}">
+      <button class="btn" type="submit">Enviar acceso a mi correo</button>
+    </form>` : `
+    <form id="f-code">
+      <p class="muted">Te enviamos un correo a <b>${esc(S.email)}</b> (revisa también spam). Si trae un <b>enlace</b>, ábrelo en este mismo navegador y entrarás solo. Si trae un <b>código</b>, escríbelo aquí.</p>
+      <label for="code">Código (si el correo lo trae)</label>
+      <input id="code" type="text" inputmode="numeric" autocomplete="one-time-code" required>
+      <button class="btn" type="submit">Entrar con el código</button>
+      <button class="link" type="button" id="back">Cambiar correo</button>
+    </form>`}
+    <p class="msg" id="msg" role="status"></p>
+  </main>`;
 
-  document.getElementById("f-pass").addEventListener("submit", async e => {
+  const fe = document.getElementById("f-email");
+  if (fe) fe.addEventListener("submit", async e => {
     e.preventDefault();
-    const btn = e.target.querySelector("button");
-    btn.disabled = true; setMsg("Iniciando sesión…");
+    const btn = fe.querySelector("button"); btn.disabled = true; setMsg("Enviando…");
     const email = document.getElementById("email").value.trim().toLowerCase();
-    const password = document.getElementById("pass").value;
-    const { error } = await sb.auth.signInWithPassword({ email, password });
+    const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: true, emailRedirectTo: location.origin + location.pathname } });
     btn.disabled = false;
-    if (error) setMsg("Correo o contraseña incorrectos: " + error.message, "err");
+    if (error) return setMsg("No se pudo enviar el código: " + error.message, "err");
+    S.email = email; S.loginStep = "code"; renderLogin();
   });
+  const fc = document.getElementById("f-code");
+  if (fc) {
+    fc.addEventListener("submit", async e => {
+      e.preventDefault();
+      const btn = fc.querySelector("button[type=submit]"); btn.disabled = true; setMsg("Verificando…");
+      const token = document.getElementById("code").value.trim();
+      const { error } = await sb.auth.verifyOtp({ email: S.email, token, type: "email" });
+      btn.disabled = false;
+      if (error) setMsg("Código incorrecto o vencido: " + error.message, "err");
+    });
+    document.getElementById("back").addEventListener("click", () => { S.loginStep = "email"; renderLogin(); });
+  }
 }
-
 
 function renderDenied() {
   $app.innerHTML = `<main class="login"><div class="logo">${svg("stock", 26)}</div><h1>Sin acceso</h1>
@@ -216,12 +207,12 @@ function renderDenied() {
 }
 
 function renderApp() {
-  const tabs = [["stock", "Stock"], ["buy", "Compra"], ["in", "Llegada"], ["hist", "Historial"]];
+  const tabs = [["stock", "Stock"], ["in", "Ingreso"], ["out", "Salida"], ["hist", "Historial"]];
   $app.innerHTML = `
   <header><h1 id="title"></h1><button class="link" id="out">Salir</button></header>
   <section id="body"></section>
   <nav aria-label="Secciones">${tabs.map(([k, t]) =>
-    `<button data-tab="${k}" class="${S.tab === k ? "on" : ""}" ${S.tab === k ? 'aria-current="page"' : ""}>${svg(k === "buy" ? "in" : (k === "hist" ? "hist" : k))}${t}</button>`).join("")}</nav>`;
+    `<button data-tab="${k}" class="${S.tab === k ? "on" : ""}" ${S.tab === k ? 'aria-current="page"' : ""}>${svg(k === "hist" ? "hist" : k)}${t}</button>`).join("")}</nav>`;
   document.getElementById("out").addEventListener("click", () => sb.auth.signOut());
   document.querySelectorAll("nav button").forEach(b => b.addEventListener("click", () => { S.tab = b.dataset.tab; renderApp(); }));
   renderBody();
@@ -233,85 +224,163 @@ function renderBody() {
   document.getElementById("title").textContent = TITLES[S.tab];
   if (S.tab === "stock") bodyStock(body);
   else if (S.tab === "hist") bodyHist(body);
-  else if (S.tab === "buy") bodyBuy(body);
-  else bodyArrive(body);
+  else bodyMove(body, S.tab);
 }
-
-
-/* ---- Stock (con filtro por planta/bodega) ---- */
-function totals(locFilterId = "") {
+  
+/* ---- Stock (Catálogo oculto + Filtros + Orden) ---- */
+function totals() {
   const t = {};
-  S.stock.forEach(r => {
-    if (locFilterId && r.location_id !== locFilterId) return;
-    const x = t[r.product_id] || (t[r.product_id] = { total: 0, loc: [] });
-    x.total += Number(r.qty);
-    x.loc.push(r);
+  S.stock.forEach(r => { 
+    const x = t[r.product_id] || (t[r.product_id] = { total: 0, loc: [] }); 
+    x.total += Number(r.qty); 
+    x.loc.push(r); 
   });
   return t;
 }
 
 function stockListHTML() {
   if (!S.products.length) return `<p class="empty">Aún no hay productos. Agrega el primero más abajo.</p>`;
-  const f = norm(S.filter);
-  const locId = S.stockLocId || "";
-  const t = totals(locId);
+  
+  const f = S.filter.trim().toLowerCase();
+  const hasFilter = f.length > 0 || S.filterLoc !== "";
 
-  const items = S.products.filter(p => !f || norm(p.name).includes(f) || norm(p.sku).includes(f));
-  if (!items.length) return `<p class="empty">Sin resultados.</p>`;
+  if (!S.showAll && !hasFilter) {
+    return `<div class="empty">
+      <p style="margin:0 0 6px;font-weight:600;color:var(--ink)">Catálogo oculto (${S.products.length} productos)</p>
+      <p class="sm" style="margin:0">Escribe arriba para buscar, selecciona una bodega o pulsa <b>Mostrar catálogo completo</b>.</p>
+    </div>`;
+  }
+
+  const t = totals();
+  
+  let items = S.products.map(p => {
+    const info = t[p.id] || { total: 0, loc: [] };
+    let displayQty = info.total;
+    let inSelectedLoc = true;
+
+    if (S.filterLoc) {
+      const found = info.loc.find(r => r.location_id === S.filterLoc);
+      displayQty = found ? Number(found.qty) : 0;
+      inSelectedLoc = displayQty > 0;
+    }
+    return { ...p, info, displayQty, inSelectedLoc };
+  });
+
+  items = items.filter(p => {
+    const matchText = !f || p.name.toLowerCase().includes(f) || (p.sku || "").toLowerCase().includes(f);
+    const matchLoc = !S.filterLoc || p.inSelectedLoc;
+    return matchText && matchLoc;
+  });
+
+  items.sort((a, b) => {
+    if (S.sortBy === "name-asc") return a.name.localeCompare(b.name);
+    if (S.sortBy === "name-desc") return b.name.localeCompare(a.name);
+    if (S.sortBy === "qty-desc") return b.displayQty - a.displayQty;
+    if (S.sortBy === "qty-asc") return a.displayQty - b.displayQty;
+    return 0;
+  });
+
+  if (!items.length) return `<p class="empty">Sin resultados con esos filtros.</p>`;
 
   return items.map(p => {
-    const info = t[p.id] || { total: 0, loc: [] };
     const min = Number(p.min_stock) || 0;
-    const pill = info.total <= 0 ? ["bad", "Sin stock"] : (min > 0 && info.total <= min ? ["warn", "Bajo el mínimo"] : ["ok", "En stock"]);
-    const locs = info.loc.filter(r => Number(r.qty) !== 0).map(r => `${esc(locName(r.location_id))}: ${fmt(r.qty)}`).join(" · ");
-    return `<article class="card"><div><div class="name">${esc(p.name)}</div><div class="muted sm">${locs || "Sin stock en esta selección"}</div></div>
-      <div class="right"><div class="qty">${fmt(info.total)} <span class="unit">${esc(p.unit)}</span></div><span class="pill ${pill[0]}">${pill[1]}</span><button class="qrbtn" type="button" data-qr="${esc(p.id)}">Ver QR</button></div></article>`;
+    const pill = p.displayQty <= 0 ? ["bad", "Sin stock"] : (min > 0 && p.displayQty <= min ? ["warn", "Bajo el mínimo"] : ["ok", "En stock"]);
+    const locs = S.filterLoc 
+      ? `En ${esc(locName(S.filterLoc))}`
+      : (p.info.loc.filter(r => Number(r.qty) !== 0).map(r => `${esc(locName(r.location_id))}: ${fmt(r.qty)}`).join(" · ") || "Sin movimientos");
+
+    return `<article class="card">
+      <div>
+        <div class="name">${esc(p.name)}</div>
+        <div class="muted sm">${p.sku ? `SKU: ${esc(p.sku)} · ` : ""}${locs}</div>
+      </div>
+      <div class="right">
+        <div class="qty">${fmt(p.displayQty)} <span class="unit">${esc(p.unit)}</span></div>
+        <span class="pill ${pill[0]}">${pill[1]}</span>
+        <button class="qrbtn" type="button" data-qr="${esc(p.id)}">Ver QR</button>
+      </div>
+    </article>`;
   }).join("");
 }
 
 function bodyStock(body) {
-  const locId = S.stockLocId || "";
   body.innerHTML = `
-    <label for="st-loc" style="margin-top:0">Ver stock por planta / bodega</label>
-    <select id="st-loc">
-      <option value="">Todas las plantas (Total empresa)</option>
-      ${S.locations.map(l => `<option value="${esc(l.id)}" ${l.id === locId ? "selected" : ""}>${esc(l.name)}</option>`).join("")}
-    </select>
+    <label for="q" class="muted" style="margin-top:0">Buscar producto</label>
+    <input id="q" type="search" placeholder="Nombre o código SKU..." value="${esc(S.filter)}">
+    
+    <div class="grid-2">
+      <select id="f-loc-filter" aria-label="Filtrar por bodega">
+        <option value="">Todas las bodegas</option>
+        ${S.locations.map(l => `<option value="${esc(l.id)}" ${S.filterLoc === l.id ? "selected" : ""}>${esc(l.name)}</option>`).join("")}
+      </select>
+      <select id="f-sort" aria-label="Ordenar por">
+        <option value="name-asc" ${S.sortBy === "name-asc" ? "selected" : ""}>Nombre (A - Z)</option>
+        <option value="name-desc" ${S.sortBy === "name-desc" ? "selected" : ""}>Nombre (Z - A)</option>
+        <option value="qty-desc" ${S.sortBy === "qty-desc" ? "selected" : ""}>Mayor cantidad</option>
+        <option value="qty-asc" ${S.sortBy === "qty-asc" ? "selected" : ""}>Menor cantidad</option>
+      </select>
+    </div>
 
-    <label for="q" class="muted">Buscar producto</label>
-    <input id="q" type="search" placeholder="Nombre o código..." value="${esc(S.filter)}">
+    <button class="btn-sec" type="button" id="btn-toggle-all">
+      ${S.showAll ? "Ocultar catálogo completo" : "Mostrar catálogo completo"}
+    </button>
+
     <div id="list">${stockListHTML()}</div>
 
-    <details class="add"><summary>+ Agregar producto</summary>
-      <form id="f-prod">
-        <label for="p-name">Nombre</label><input id="p-name" type="text" required>
-        <label for="p-sku">Código interno (opcional)</label><input id="p-sku" type="text">
-        <label for="p-unit">Unidad</label><select id="p-unit">${UNITS.map(u => `<option>${esc(u)}</option>`).join("")}</select>
-        <label for="p-min">Stock mínimo (para avisar cuando falte)</label><input id="p-min" type="number" inputmode="decimal" step="any" min="0" value="0">
-        <button class="btn" type="submit">Guardar producto</button>
-        <p class="msg" id="msg" role="status"></p>
-      </form>
-    </details>
-    <details class="add"><summary>+ Agregar bodega</summary>
-      <form id="f-loc">
-        <label for="l-name">Nombre de la bodega</label><input id="l-name" type="text" required>
-        <button class="btn" type="submit">Guardar bodega</button>
-        <p class="msg" id="msg2" role="status"></p>
-      </form>
-    </details>`;
+    <div style="margin-top:24px;border-top:1px solid var(--line);padding-top:8px">
+      <p class="muted sm" style="margin-bottom:4px;font-weight:600">Gestión de registros</p>
+      
+      <details class="add"><summary>+ Agregar producto</summary>
+        <form id="f-prod">
+          <label for="p-name">Nombre</label><input id="p-name" type="text" required>
+          <label for="p-sku">Código interno / SKU (opcional)</label><input id="p-sku" type="text">
+          <label for="p-unit">Unidad</label><select id="p-unit">${UNITS.map(u => `<option>${esc(u)}</option>`).join("")}</select>
+          <label for="p-min">Stock mínimo (para avisar cuando falte)</label><input id="p-min" type="number" inputmode="decimal" step="any" min="0" value="0">
+          <button class="btn" type="submit">Guardar producto</button>
+          <p class="msg" id="msg" role="status"></p>
+        </form>
+      </details>
 
-  document.getElementById("st-loc").addEventListener("change", e => {
-    S.stockLocId = e.target.value;
+      <details class="add"><summary>+ Agregar bodega / sucursal</summary>
+        <form id="f-loc">
+          <label for="l-name">Nombre de la bodega o sucursal</label><input id="l-name" type="text" required>
+          <button class="btn" type="submit">Guardar bodega</button>
+          <p class="msg" id="msg2" role="status"></p>
+        </form>
+      </details>
+
+      <details class="add"><summary>+ Agregar proveedor</summary>
+        <form id="f-sup">
+          <label for="s-name">Nombre del proveedor</label><input id="s-name" type="text" required>
+          <button class="btn" type="submit">Guardar proveedor</button>
+          <p class="msg" id="msg3" role="status"></p>
+        </form>
+      </details>
+    </div>`;
+
+  document.getElementById("q").addEventListener("input", e => { 
+    S.filter = e.target.value; 
+    document.getElementById("list").innerHTML = stockListHTML(); 
+  });
+  document.getElementById("f-loc-filter").addEventListener("change", e => { 
+    S.filterLoc = e.target.value; 
+    document.getElementById("list").innerHTML = stockListHTML(); 
+  });
+  document.getElementById("f-sort").addEventListener("change", e => { 
+    S.sortBy = e.target.value; 
+    document.getElementById("list").innerHTML = stockListHTML(); 
+  });
+  document.getElementById("btn-toggle-all").addEventListener("click", e => {
+    S.showAll = !S.showAll;
+    e.target.textContent = S.showAll ? "Ocultar catálogo completo" : "Mostrar catálogo completo";
     document.getElementById("list").innerHTML = stockListHTML();
   });
-  document.getElementById("q").addEventListener("input", e => {
-    S.filter = e.target.value;
-    document.getElementById("list").innerHTML = stockListHTML();
-  });
+
   document.getElementById("list").addEventListener("click", e => {
     const b = e.target.closest("button[data-qr]"); if (!b) return;
     const p = S.products.find(x => x.id === b.dataset.qr); if (p) showQR(p);
   });
+
   document.getElementById("f-prod").addEventListener("submit", async e => {
     e.preventDefault();
     const row = {
@@ -324,213 +393,81 @@ function bodyStock(body) {
     if (error) return setMsg("No se pudo guardar: " + error.message, "err");
     await loadAll(); renderBody();
   });
+
   document.getElementById("f-loc").addEventListener("submit", async e => {
     e.preventDefault();
     const { error } = await sb.from("locations").insert({ name: document.getElementById("l-name").value.trim() });
-    const el = document.getElementById("msg2");
-    if (error) { el.textContent = "No se pudo guardar: " + error.message; el.className = "msg err"; return; }
+    if (error) return setMsg("No se pudo guardar: " + error.message, "err", "msg2");
     await loadAll(); renderBody();
+  });
+
+  document.getElementById("f-sup").addEventListener("submit", e => {
+    e.preventDefault();
+    const name = document.getElementById("s-name").value.trim();
+    if (!name) return;
+    if (!S.suppliers.includes(name)) {
+      S.suppliers.push(name);
+      S.suppliers.sort();
+      localStorage.setItem("inv110_suppliers", JSON.stringify(S.suppliers));
+    }
+    e.target.reset();
+    setMsg("Proveedor guardado. Aparecerá al registrar un ingreso.", "ok", "msg3");
   });
 }
 
 /* ---- Ingreso / Salida ---- */
-/* ---- Proveedores frecuentes de 110km ---- */
-const PROVEEDORES_110KM = [
-  "DIPROLAB SPA", "SEGURYCEL", "DIVERSEY CHILE", "SPARTAN DE CHILE",
-  "ESSITY / TORK", "PROSEGURIDAD", "KARCHER CHILE", "SIALPRO",
-  "SODIMAC", "A&G INDUSTRIAL"
-];
-
-/* ---- Helper: Buscador insensible a mayúsculas/tildes + Autocompletar con Enter/Tab ---- */
-const norm = s => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
-
-function bindAutoComplete(inputId, optionsList, nextFocusId) {
-  const inp = document.getElementById(inputId);
-  if (!inp) return;
-  const complete = () => {
-    const q = norm(inp.value);
-    if (!q) return;
-    // Busca coincidencia exacta primero, o la primera que empiece o contenga lo escrito
-    const match = optionsList.find(o => norm(o) === q)
-      || optionsList.find(o => norm(o).startsWith(q))
-      || optionsList.find(o => norm(o).includes(q));
-    if (match) inp.value = match;
-  };
-  inp.addEventListener("keydown", e => {
-    if (e.key === "Enter") {
-      e.preventDefault(); // Evita enviar el formulario antes de tiempo
-      complete();
-      if (nextFocusId) document.getElementById(nextFocusId)?.focus();
-    } else if (e.key === "Tab") {
-      complete();
-    }
-  });
-  inp.addEventListener("blur", complete);
-}
-
-/* ---- 1. Registrar Compra (Queda En Tránsito) ---- */
-function bodyBuy(body) {
-  const prodLabels = S.products.map(p => `${p.name} (${p.unit})`);
-  const locLabels = S.locations.map(l => l.name);
-
+function bodyMove(body, kind) {
+  const isIn = kind === "in";
+  if (!S.products.length || !S.locations.length) {
+    body.innerHTML = `<p class="empty">Primero agrega al menos un producto y una bodega en la pestaña Stock.</p>`; return;
+  }
   body.innerHTML = `
-  <p class="muted sm" style="margin-top:0">Escribe las primeras letras y presiona <b>Enter</b> o <b>Tab</b> para autocompletar.</p>
-  <form id="f-buy" autocomplete="off">
-    <label for="b-prod-txt">Producto comprado</label>
-    <input id="b-prod-txt" list="dl-prods" required placeholder="Ej: sarr, cloro, guante...">
-    <datalist id="dl-prods">
-      ${prodLabels.map(lbl => `<option value="${esc(lbl)}"></option>`).join("")}
-    </datalist>
-
-    <label for="b-loc-txt">Planta / Bodega de destino</label>
-    <input id="b-loc-txt" list="dl-locs" required placeholder="Ej: arra, cial, huechuraba...">
-    <datalist id="dl-locs">
-      ${locLabels.map(lbl => `<option value="${esc(lbl)}"></option>`).join("")}
-    </datalist>
-
-    <label for="b-qty">Cantidad comprada</label>
-    <input id="b-qty" type="number" inputmode="decimal" step="any" min="0.1" required>
-
-    <label for="b-sup">Proveedor</label>
-  <input id="b-sup" list="dl-sups" type="text" required placeholder="Ej: dipr, segurycel...">
-    <datalist id="dl-sups">
-      ${PROVEEDORES_110KM.map(s => `<option value="${esc(s)}"></option>`).join("")}
-    </datalist>
-
-    <label for="b-doc">N° Orden de Compra (OC)</label>
-    <input id="b-doc" type="text" required placeholder="Ej: OC-4582">
-
-    <button class="btn" type="submit">Registrar compra en tránsito</button>
+  <form id="f-mov">
+    <button class="scan" type="button" id="scan-btn">${svg("stock", 20)} Escanear código con la cámara</button>
+    <div id="reader"></div>
+    <p class="msg" id="scanmsg" role="status"></p>
+    <label for="m-prod">Producto</label>
+    <select id="m-prod" required>${S.products.map(p => `<option value="${esc(p.id)}">${esc(p.name)} (${esc(p.unit)})</option>`).join("")}</select>
+    <label for="m-loc">${isIn ? "Bodega de destino" : "Bodega de origen"}</label>
+    <select id="m-loc" required>${S.locations.map(l => `<option value="${esc(l.id)}">${esc(l.name)}</option>`).join("")}</select>
+    <label for="m-qty">Cantidad ${isIn ? "recibida" : "que sale"}</label>
+    <input id="m-qty" type="number" inputmode="decimal" step="any" min="0" required>
+    ${isIn ? `
+    <label for="m-sup">Proveedor</label>
+    <input id="m-sup" type="text" list="sup-list" placeholder="Escribe o elige uno guardado">
+    <datalist id="sup-list">${S.suppliers.map(s => `<option value="${esc(s)}">`).join("")}</datalist>
+    <label for="m-doc">N° de factura, guía u orden de compra</label><input id="m-doc" type="text">` : `
+    <label for="m-dest">Destino (obra, cliente o área)</label><input id="m-dest" type="text" required>`}
+    <label for="m-note">Nota (opcional)</label><input id="m-note" type="text">
+    <button class="btn" type="submit">${isIn ? "Confirmar ingreso" : "Confirmar salida"}</button>
     <p class="msg" id="msg" role="status"></p>
   </form>`;
 
-  // Activar autocompletado rápido con Enter / Tab
-  bindAutoComplete("b-prod-txt", prodLabels, "b-loc-txt");
-  bindAutoComplete("b-loc-txt", locLabels, "b-qty");
-  bindAutoComplete("b-sup", PROVEEDORES_110KM, "b-doc");
+  document.getElementById("scan-btn").addEventListener("click", () => {
+    if (scanner) return stopScan();
+    setMsg("", "", "scanmsg");
+    startScan(text => {
+      const p = findByCode(text);
+      if (!p) return setMsg("Código no registrado: " + text, "err", "scanmsg");
+      document.getElementById("m-prod").value = p.id;
+      setMsg("Producto: " + p.name, "ok", "scanmsg");
+      document.getElementById("m-qty").focus();
+    });
+  });
 
-    document.getElementById("f-buy").addEventListener("submit", async e => {
+  document.getElementById("f-mov").addEventListener("submit", async e => {
     e.preventDefault();
-    const prodTxt = norm(document.getElementById("b-prod-txt").value);
-    const locTxt = norm(document.getElementById("b-loc-txt").value);
-    const supTxt = norm(document.getElementById("b-sup").value);
-
-    const prod = S.products.find(p => norm(`${p.name} (${p.unit})`) === prodTxt || norm(p.name) === prodTxt);
-    const loc = S.locations.find(l => norm(l.name) === locTxt);
-    const sup = PROVEEDORES_110KM.find(s => norm(s) === supTxt);
-
-    if (!prod) return setMsg("Selecciona un producto válido de la lista.", "err");
-    if (!loc) return setMsg("Selecciona una planta/bodega válida de la lista.", "err");
-    if (!sup) return setMsg("Selecciona un proveedor válido de la lista.", "err");
-
-    const btn = e.target.querySelector("button"); btn.disabled = true;
+    const btn = e.target.querySelector("button[type=submit]"); btn.disabled = true;
+    const val = id => { const el = document.getElementById(id); return el ? el.value.trim() || null : null; };
     const row = {
-      product_id: prod.id,
-      location_id: loc.id,
-      kind: "in",
-      status: "pending",
-      quantity: Number(document.getElementById("b-qty").value),
-      supplier: sup,
-      document_ref: document.getElementById("b-doc").value.trim() || null
+      product_id: val("m-prod"), location_id: val("m-loc"), kind,
+      quantity: Number(val("m-qty")),
+      supplier: val("m-sup"), document_ref: val("m-doc"), destination: val("m-dest"), note: val("m-note")
     };
     const { error } = await sb.from("movements").insert(row);
     btn.disabled = false;
     if (error) return setMsg(error.message, "err");
-    await loadAll(); bodyBuy(body); setMsg("Compra registrada (En tránsito).", "ok");
-  });
-}
-
-/* ---- 2. Confirmar Llegada en Planta (con cantidad real y observación de diferencia) ---- */
-function bodyArrive(body) {
-  const filterLoc = S.arriveLoc || "";
-  const allPending = S.movs.filter(m => m.kind === "in" && m.status === "pending");
-  const pending = filterLoc
-    ? allPending.filter(m => norm((m.locations || {}).name).includes(norm(filterLoc)))
-    : allPending;
-
-  const pendingHTML = pending.length ? pending.map(m => `
-    <article class="card" style="flex-direction:column;align-items:stretch;border-left:4px solid var(--accent)">
-      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">
-        <div>
-          <div class="name">${esc((m.products || {}).name)}</div>
-          <div class="muted sm">Destino: <b>${esc((m.locations || {}).name)}</b> · OC: <b>${esc(m.document_ref || "Sin OC")}</b></div>
-          <div class="muted sm">Proveedor: <b>${esc(m.supplier || "—")}</b> · Pedido OC: <b>${fmt(m.quantity)} ${esc((m.products || {}).unit)}</b></div>
-        </div>
-        <span class="pill warn">En tránsito</span>
-      </div>
-
-      <div style="display:flex;gap:8px;margin-top:10px">
-        <div style="flex:2">
-          <label style="margin:0 0 4px;font-size:12px">N° Factura o Guía *</label>
-          <input type="text" placeholder="Ej: FACT-1234" data-inv="${esc(m.id)}" style="height:40px;font-size:14px">
-        </div>
-        <div style="flex:1">
-          <label style="margin:0 0 4px;font-size:12px">Cant. que llegó *</label>
-          <input type="number" step="any" min="0" value="${esc(m.quantity)}" data-rqty="${esc(m.id)}" style="height:40px;font-size:14px">
-        </div>
-      </div>
-
-      <div style="display:flex;gap:8px;margin-top:8px;align-items:flex-end">
-        <div style="flex:1">
-          <input type="text" placeholder="Observación (si llegó menos, más o dañado...)" data-note="${esc(m.id)}" style="height:40px;font-size:13px">
-        </div>
-        <button class="btn" type="button" style="height:40px;margin-top:0;padding:0 16px;font-size:13px;width:auto;white-space:nowrap" data-confirm="${esc(m.id)}" data-exp="${esc(m.quantity)}">Confirmar llegada</button>
-      </div>
-    </article>`).join("") : `<p class="empty" style="padding:24px 0">No hay pedidos pendientes de llegada.</p>`;
-
-  body.innerHTML = `
-    <label for="arr-loc" style="margin-top:0">Filtrar por planta / sucursal</label>
-    <input id="arr-loc" list="dl-arr-locs" type="search" placeholder="Todas las plantas (escribe para filtrar)..." value="${esc(filterLoc)}">
-    <datalist id="dl-arr-locs">
-      ${S.locations.map(l => `<option value="${esc(l.name)}"></option>`).join("")}
-    </datalist>
-
-    <h3 style="margin:14px 0 8px;font-size:15px">Pedidos en tránsito (${pending.length})</h3>
-    <div id="pending-list">${pendingHTML}</div>
-    <p class="msg" id="msg" role="status"></p>`;
-
-  document.getElementById("arr-loc").addEventListener("input", e => {
-    S.arriveLoc = e.target.value;
-    bodyArrive(body);
-    const inp = document.getElementById("arr-loc");
-    inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length);
-  });
-
-  document.getElementById("pending-list").addEventListener("click", async e => {
-    const b = e.target.closest("button[data-confirm]"); if (!b) return;
-    const id = b.dataset.confirm;
-    const expected_qty = Number(b.dataset.exp);
-    const invInput = document.querySelector(`input[data-inv="${id}"]`);
-    const qtyInput = document.querySelector(`input[data-rqty="${id}"]`);
-    const noteInput = document.querySelector(`input[data-note="${id}"]`);
-
-    const invoice_ref = invInput ? invInput.value.trim() || null : null;
-    const real_qty = qtyInput ? Number(qtyInput.value) : expected_qty;
-    const note = noteInput ? noteInput.value.trim() || null : null;
-
-    if (!invoice_ref) {
-      invInput.focus();
-      return setMsg("Ingresa el N° de Factura o Guía antes de confirmar.", "err");
-    }
-    if (real_qty !== expected_qty && !note) {
-      noteInput.focus();
-      return setMsg("Como la cantidad recibida es distinta a la OC, escribe una breve observación.", "err");
-    }
-
-    b.disabled = true; b.textContent = "Confirmando…";
-    const { data, error } = await sb.from("movements")
-      .update({ status: "received", invoice_ref, quantity: real_qty, expected_qty, note })
-      .eq("id", id)
-      .select();
-
-    if (error || !data || !data.length) {
-      b.disabled = false; b.textContent = "Confirmar llegada";
-      return setMsg("Error al confirmar: " + (error ? error.message : "Sin cambios"), "err");
-    }
-    await loadAll();
-    renderBody();
-    const diff = real_qty - expected_qty;
-    setMsg(diff === 0 ? "¡Llegada confirmada completa!" : `¡Llegada confirmada con diferencia (${diff > 0 ? "+" : ""}${diff})!`, diff === 0 ? "ok" : "err");
+    await loadAll(); bodyMove(body, kind); setMsg("Listo, quedó registrado.", "ok");
   });
 }
 
@@ -546,7 +483,7 @@ async function stopScan() {
   const r = document.getElementById("reader"); if (r) r.style.display = "none";
 }
 async function startScan(onCode) {
-  if (typeof Html5Qrcode === "undefined") return setMsg("No se pudo cargar el escáner.", "err", "scanmsg");
+  if (typeof Html5Qrcode === "undefined") return setMsg("No se pudo cargar el escáner. Revisa tu conexión.", "err", "scanmsg");
   const box = document.getElementById("reader"); box.style.display = "block";
   const s = new Html5Qrcode("reader"); scanner = s;
   try {
@@ -554,7 +491,7 @@ async function startScan(onCode) {
       async text => { if (scanner !== s) return; await stopScan(); onCode(text); }, () => {});
   } catch (e) {
     scanner = null; box.style.display = "none";
-    setMsg("No se pudo abrir la cámara. Permite el acceso en el navegador.", "err", "scanmsg");
+    setMsg("No se pudo abrir la cámara. Permite el acceso a la cámara en el navegador.", "err", "scanmsg");
   }
 }
 async function showQR(p) {
@@ -564,127 +501,32 @@ async function showQR(p) {
   let d = document.getElementById("qrdlg");
   if (!d) { d = document.createElement("dialog"); d.id = "qrdlg"; document.body.appendChild(d); }
   d.innerHTML = `<h2 style="margin:0 0 8px;font-size:18px">${esc(p.name)}</h2>
-    <img src="${url}" width="240" height="240" alt="QR">
-    <p class="muted sm">${esc(code)}</p>
+    <img src="${url}" width="240" height="240" alt="Código QR de ${esc(p.name)}">
+    <p class="muted sm" style="word-break:break-all">${esc(code)}</p>
     <button class="btn" type="button" id="qr-print">Imprimir etiqueta</button>
     <button class="link" type="button" id="qr-close">Cerrar</button>`;
   d.showModal();
   document.getElementById("qr-close").addEventListener("click", () => d.close());
   document.getElementById("qr-print").addEventListener("click", () => {
     const w = window.open("", "_blank"); if (!w) return;
-    w.document.write(`<title>${esc(p.name)}</title><body style="font-family:sans-serif;text-align:center;margin:24px"><img src="${url}" width="260" height="260"><h2>${esc(p.name)}</h2><p>${esc(code)}</p></body>`);
+    w.document.write(`<title>${esc(p.name)}</title><body style="font-family:sans-serif;text-align:center;margin:24px"><img src="${url}" width="260" height="260"><h2>${esc(p.name)}</h2><p style="font-size:12px;word-break:break-all">${esc(code)}</p></body>`);
     w.document.close(); w.focus(); setTimeout(() => w.print(), 300);
   });
-}
-
-/* ---- Exportar a Excel con colores reales (.xls) ---- */
-function exportMovsCSV() {
-  if (!S.movs.length) return alert("No hay movimientos para descargar.");
-
-  const rowsHTML = S.movs.map(m => {
-    const isPending = m.status === "pending";
-    const exp = m.expected_qty != null ? Number(m.expected_qty) : Number(m.quantity);
-    const rec = Number(m.quantity);
-    const diff = isPending ? 0 : (rec - exp);
-
-    let control = "Pendiente de llegada";
-    let bg = "#FEF3C7", fg = "#92400E";
-
-    if (!isPending) {
-      if (!m.document_ref) {
-        control = "Llegada directa sin OC";
-        bg = "#F3F4F6"; fg = "#374151";
-      } else if (!m.invoice_ref) {
-        control = "⚠️ Falta N° Factura";
-        bg = "#FEE2E2"; fg = "#B91C1C";
-      } else if (diff !== 0) {
-        control = `⚠️ DISCREPANCIA (${diff > 0 ? "+" : ""}${diff})`;
-        bg = "#FEE2E2"; fg = "#B91C1C";
-      } else {
-        control = "✅ OK (Cuadra perfecto)";
-        bg = "#DCFCE7"; fg = "#166534";
-      }
-    }
-
-    return `<tr>
-      <td>${esc(new Date(m.created_at).toLocaleString("es-CL"))}</td>
-      <td>${isPending ? "En tránsito" : "Recibido"}</td>
-      <td><b>${esc((m.products || {}).name || "")}</b></td>
-      <td>${esc((m.locations || {}).name || "")}</td>
-      <td style="text-align:right">${m.document_ref ? exp : "Sin OC"}</td>
-      <td style="text-align:right">${isPending ? 0 : rec}</td>
-      <td style="text-align:right;font-weight:bold;color:${diff !== 0 ? "#B91C1C" : "#111827"}">${diff}</td>
-      <td style="background:${bg};color:${fg};font-weight:bold">${control}</td>
-      <td>${esc(m.note || "")}</td>
-      <td>${esc((m.products || {}).unit || "")}</td>
-      <td>${esc(m.supplier || "")}</td>
-      <td>${esc(m.document_ref || "")}</td>
-      <td>${esc(m.invoice_ref || "")}</td>
-      <td>${esc(m.user_email || "")}</td>
-    </tr>`;
-  }).join("");
-
-  const html = `
-    <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel">
-    <head><meta charset="utf-8"></head>
-    <body>
-      <table border="1" style="border-collapse:collapse;font-family:Calibri,Arial,sans-serif;font-size:11pt">
-        <thead>
-          <tr style="background:#EA580C;color:#FFFFFF;font-weight:bold">
-            <th>Fecha</th>
-            <th>Estado</th>
-            <th>Producto</th>
-            <th>Planta / Bodega</th>
-            <th>Cant. OC</th>
-            <th>Cant. Recibida</th>
-            <th>Diferencia</th>
-            <th>Control OC vs Factura</th>
-            <th>Observación / Justificación</th>
-            <th>Unidad</th>
-            <th>Proveedor</th>
-            <th>N° OC</th>
-            <th>N° Factura / Guía</th>
-            <th>Usuario</th>
-          </tr>
-        </thead>
-        <tbody>${rowsHTML}</tbody>
-      </table>
-    </body>
-    </html>`;
-
-  const blob = new Blob(["\uFEFF" + html], { type: "application/vnd.ms-excel;charset=utf-8;" });
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = `control_compras_110km_${new Date().toISOString().slice(0, 10)}.xls`;
-  a.click();
 }
 
 /* ---- Historial ---- */
 function bodyHist(body) {
   if (!S.movs.length) { body.innerHTML = `<p class="empty">Todavía no hay movimientos.</p>`; return; }
-  body.innerHTML = `
-    <button class="btn" type="button" id="btn-excel" style="margin:0 0 12px;background:#15803D">⬇ Descargar Excel (Control OC vs Factura)</button>
-    ${S.movs.map(m => {
-      const isPending = m.status === "pending";
-      const exp = m.expected_qty != null ? Number(m.expected_qty) : Number(m.quantity);
-      const diff = Number(m.quantity) - exp;
-      const hasDiff = !isPending && diff !== 0;
-      const badge = isPending ? '<span class="pill warn">En tránsito</span>' : (hasDiff ? `<span class="pill bad">Diferencia (${diff > 0 ? "+" : ""}${diff})</span>` : '');
-      const docInfo = [
-        m.document_ref ? "OC: " + esc(m.document_ref) : "",
-        m.invoice_ref ? "Fact/Guía: " + esc(m.invoice_ref) : ""
-      ].filter(Boolean).join(" · ");
-      const detail = isPending
-        ? `Compra en tránsito a ${esc((m.locations || {}).name)}${docInfo ? " · " + docInfo : ""}`
-        : `Llegó a ${esc((m.locations || {}).name)}${m.supplier ? " · " + esc(m.supplier) : ""}${docInfo ? " · " + docInfo : ""}`;
-      return `<article class="card mov"><div class="dot in">${svg("in", 20)}</div>
-        <div class="body"><div class="name">${esc((m.products || {}).name)} ${badge}</div><div class="muted sm">${detail}</div>
-        ${m.note ? `<div class="sm" style="color:#B91C1C;font-weight:600;margin-top:2px">Motivo: ${esc(m.note)}</div>` : ""}
-        <div class="muted sm">${esc(m.user_email)} · ${esc(new Date(m.created_at).toLocaleString("es-CL", { dateStyle: "short", timeStyle: "short" }))}</div></div>
-        <div class="amt in">${isPending ? "" : "+"}${fmt(m.quantity)}</div></article>`;
-    }).join("")}`;
-
-  document.getElementById("btn-excel").addEventListener("click", exportMovsCSV);
+  body.innerHTML = S.movs.map(m => {
+    const isIn = m.kind === "in";
+    const detail = isIn
+      ? `Entró a ${esc((m.locations || {}).name)}${m.supplier ? " · " + esc(m.supplier) : ""}${m.document_ref ? " · Doc. " + esc(m.document_ref) : ""}`
+      : `Salió de ${esc((m.locations || {}).name)}${m.destination ? " · Destino: " + esc(m.destination) : ""}`;
+    return `<article class="card mov"><div class="dot ${m.kind}">${svg(isIn ? "in" : "out", 20)}</div>
+      <div class="body"><div class="name">${esc((m.products || {}).name)}</div><div class="muted sm">${detail}</div>
+      <div class="muted sm">${esc(m.user_email)} · ${esc(new Date(m.created_at).toLocaleString("es-CL", { dateStyle: "short", timeStyle: "short" }))}</div></div>
+      <div class="amt ${m.kind}">${isIn ? "+" : "−"}${fmt(m.quantity)}</div></article>`;
+  }).join("");
 }
 
 /* ---------- arranque ---------- */
