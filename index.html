@@ -251,7 +251,7 @@ function renderBody() {
 }
 
 
-/* ---- Stock (con filtro por planta/bodega) ---- */
+/* ---- Stock (Carpeta desplegable + Orden + Gestión de registros) ---- */
 function totals(locFilterId = "") {
   const t = {};
   S.stock.forEach(r => {
@@ -267,64 +267,109 @@ function stockListHTML() {
   if (!S.products.length) return `<p class="empty">Aún no hay productos. Agrega el primero más abajo.</p>`;
   const f = norm(S.filter);
   const locId = S.stockLocId || "";
+  const sortBy = S.sortBy || "name-asc";
   const t = totals(locId);
 
-  const items = S.products.filter(p => !f || norm(p.name).includes(f) || norm(p.sku).includes(f));
-  if (!items.length) return `<p class="empty">Sin resultados.</p>`;
+  let items = S.products
+    .map(p => ({ ...p, info: t[p.id] || { total: 0, loc: [] } }))
+    .filter(p => !f || norm(p.name).includes(f) || norm(p.sku).includes(f));
+
+  items.sort((a, b) => {
+    if (sortBy === "name-asc") return a.name.localeCompare(b.name);
+    if (sortBy === "name-desc") return b.name.localeCompare(a.name);
+    if (sortBy === "qty-desc") return b.info.total - a.info.total;
+    if (sortBy === "qty-asc") return a.info.total - b.info.total;
+    return 0;
+  });
+
+  if (!items.length) return `<p class="empty">Sin resultados con esos filtros.</p>`;
 
   return items.map(p => {
-    const info = t[p.id] || { total: 0, loc: [] };
     const min = Number(p.min_stock) || 0;
-    const pill = info.total <= 0 ? ["bad", "Sin stock"] : (min > 0 && info.total <= min ? ["warn", "Bajo el mínimo"] : ["ok", "En stock"]);
-    const locs = info.loc.filter(r => Number(r.qty) !== 0).map(r => `${esc(locName(r.location_id))}: ${fmt(r.qty)}`).join(" · ");
+    const pill = p.info.total <= 0 ? ["bad", "Sin stock"] : (min > 0 && p.info.total <= min ? ["warn", "Bajo el mínimo"] : ["ok", "En stock"]);
+    const locs = p.info.loc.filter(r => Number(r.qty) !== 0).map(r => `${esc(locName(r.location_id))}: ${fmt(r.qty)}`).join(" · ");
     return `<article class="card"><div><div class="name">${esc(p.name)}</div><div class="muted sm">${locs || "Sin stock en esta selección"}</div></div>
-      <div class="right"><div class="qty">${fmt(info.total)} <span class="unit">${esc(p.unit)}</span></div><span class="pill ${pill[0]}">${pill[1]}</span><button class="qrbtn" type="button" data-qr="${esc(p.id)}">Ver QR</button></div></article>`;
+      <div class="right"><div class="qty">${fmt(p.info.total)} <span class="unit">${esc(p.unit)}</span></div><span class="pill ${pill[0]}">${pill[1]}</span><button class="qrbtn" type="button" data-qr="${esc(p.id)}">Ver QR</button></div></article>`;
   }).join("");
 }
 
 function bodyStock(body) {
   const locId = S.stockLocId || "";
+  const sortBy = S.sortBy || "name-asc";
+  const isOpen = S.catalogOpen === true;
+
   body.innerHTML = `
-    <label for="st-loc" style="margin-top:0">Ver stock por planta / bodega</label>
-    <select id="st-loc">
-      <option value="">Todas las plantas (Total empresa)</option>
-      ${S.locations.map(l => `<option value="${esc(l.id)}" ${l.id === locId ? "selected" : ""}>${esc(l.name)}</option>`).join("")}
-    </select>
-
-    <label for="q" class="muted">Buscar producto</label>
-    <input id="q" type="search" placeholder="Nombre o código..." value="${esc(S.filter)}">
-    <div id="list">${stockListHTML()}</div>
-
-    <details class="add"><summary>+ Agregar producto</summary>
-      <form id="f-prod">
-        <label for="p-name">Nombre</label><input id="p-name" type="text" required>
-        <label for="p-sku">Código interno (opcional)</label><input id="p-sku" type="text">
-        <label for="p-unit">Unidad</label><select id="p-unit">${UNITS.map(u => `<option>${esc(u)}</option>`).join("")}</select>
-        <label for="p-min">Stock mínimo (para avisar cuando falte)</label><input id="p-min" type="number" inputmode="decimal" step="any" min="0" value="0">
-        <button class="btn" type="submit">Guardar producto</button>
-        <p class="msg" id="msg" role="status"></p>
-      </form>
+    <details class="add" id="cat-folder" style="margin-top:0" ${isOpen ? "open" : ""}>
+      <summary style="font-size:16px">📁 Catálogo de productos (${S.products.length})</summary>
+      <div style="padding-top:8px">
+        <input id="q" type="search" placeholder="Escribir para buscar producto o código..." value="${esc(S.filter)}">
+        <div class="grid-2">
+          <select id="st-loc" aria-label="Filtrar por planta">
+            <option value="">Todas las plantas</option>
+            ${S.locations.map(l => `<option value="${esc(l.id)}" ${l.id === locId ? "selected" : ""}>${esc(l.name)}</option>`).join("")}
+          </select>
+          <select id="st-sort" aria-label="Ordenar catálogo">
+            <option value="name-asc" ${sortBy === "name-asc" ? "selected" : ""}>Nombre (A - Z)</option>
+            <option value="name-desc" ${sortBy === "name-desc" ? "selected" : ""}>Nombre (Z - A)</option>
+            <option value="qty-desc" ${sortBy === "qty-desc" ? "selected" : ""}>Mayor cantidad</option>
+            <option value="qty-asc" ${sortBy === "qty-asc" ? "selected" : ""}>Menor cantidad</option>
+          </select>
+        </div>
+        <div id="list">${stockListHTML()}</div>
+      </div>
     </details>
-    <details class="add"><summary>+ Agregar bodega</summary>
-      <form id="f-loc">
-        <label for="l-name">Nombre de la bodega</label><input id="l-name" type="text" required>
-        <button class="btn" type="submit">Guardar bodega</button>
-        <p class="msg" id="msg2" role="status"></p>
-      </form>
-    </details>`;
 
+    <div style="margin-top:20px;border-top:1px solid var(--line);padding-top:8px">
+      <p class="muted sm" style="margin-bottom:4px;font-weight:600">Añadir registros</p>
+
+      <details class="add"><summary>+ Añadir nuevo producto</summary>
+        <form id="f-prod">
+          <label for="p-name">Nombre del producto</label><input id="p-name" type="text" required>
+          <label for="p-sku">Código interno / SKU (opcional)</label><input id="p-sku" type="text">
+          <label for="p-unit">Unidad</label><select id="p-unit">${UNITS.map(u => `<option>${esc(u)}</option>`).join("")}</select>
+          <label for="p-min">Stock mínimo (aviso)</label><input id="p-min" type="number" inputmode="decimal" step="any" min="0" value="0">
+          <button class="btn" type="submit">Guardar producto</button>
+          <p class="msg" id="msg" role="status"></p>
+        </form>
+      </details>
+
+      <details class="add"><summary>+ Añadir sucursal / bodega</summary>
+        <form id="f-loc">
+          <label for="l-name">Nombre de la sucursal o bodega</label><input id="l-name" type="text" required>
+          <button class="btn" type="submit">Guardar sucursal</button>
+          <p class="msg" id="msg2" role="status"></p>
+        </form>
+      </details>
+
+      <details class="add"><summary>+ Añadir proveedor</summary>
+        <form id="f-sup">
+          <label for="s-name">Nombre del proveedor</label><input id="s-name" type="text" required>
+          <button class="btn" type="submit">Guardar proveedor</button>
+          <p class="msg" id="msg3" role="status"></p>
+        </form>
+      </details>
+    </div>`;
+
+  document.getElementById("cat-folder").addEventListener("toggle", e => {
+    S.catalogOpen = e.target.open;
+  });
+  document.getElementById("q").addEventListener("input", e => {
+    S.filter = e.target.value;
+    document.getElementById("list").innerHTML = stockListHTML();
+  });
   document.getElementById("st-loc").addEventListener("change", e => {
     S.stockLocId = e.target.value;
     document.getElementById("list").innerHTML = stockListHTML();
   });
-  document.getElementById("q").addEventListener("input", e => {
-    S.filter = e.target.value;
+  document.getElementById("st-sort").addEventListener("change", e => {
+    S.sortBy = e.target.value;
     document.getElementById("list").innerHTML = stockListHTML();
   });
   document.getElementById("list").addEventListener("click", e => {
     const b = e.target.closest("button[data-qr]"); if (!b) return;
     const p = S.products.find(x => x.id === b.dataset.qr); if (p) showQR(p);
   });
+
   document.getElementById("f-prod").addEventListener("submit", async e => {
     e.preventDefault();
     const row = {
@@ -335,14 +380,22 @@ function bodyStock(body) {
     };
     const { error } = await sb.from("products").insert(row);
     if (error) return setMsg("No se pudo guardar: " + error.message, "err");
-    await loadAll(); renderBody();
+    await loadAll(); renderBody(); setMsg("Producto guardado.", "ok");
   });
+
   document.getElementById("f-loc").addEventListener("submit", async e => {
     e.preventDefault();
     const { error } = await sb.from("locations").insert({ name: document.getElementById("l-name").value.trim() });
-    const el = document.getElementById("msg2");
-    if (error) { el.textContent = "No se pudo guardar: " + error.message; el.className = "msg err"; return; }
-    await loadAll(); renderBody();
+    if (error) return setMsg("No se pudo guardar: " + error.message, "err", "msg2");
+    await loadAll(); renderBody(); setMsg("Sucursal/bodega guardada.", "ok", "msg2");
+  });
+
+  document.getElementById("f-sup").addEventListener("submit", async e => {
+    e.preventDefault();
+    const name = document.getElementById("s-name").value.trim();
+    const { error } = await sb.from("suppliers").insert({ name });
+    if (error) return setMsg("No se pudo guardar: " + error.message, "err", "msg3");
+    await loadAll(); renderBody(); setMsg("Proveedor guardado.", "ok", "msg3");
   });
 }
 
