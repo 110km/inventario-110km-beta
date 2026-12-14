@@ -411,7 +411,13 @@
     // ============ CONFIGURACIÓN ============
     const SB_URL = 'https://rwhibhfuihporfismoxd.supabase.co';
     const SB_ANON = 'sb_publishable_PeRv2IojK0WM-WhGTNT93A_0TQx5ObN';
-    const sb = supabase.createClient(SB_URL, SB_ANON);
+    const sb = supabase.createClient(SB_URL, SB_ANON, {
+      auth: {
+        detectSessionInUrl: true,
+        persistSession: true,
+        autoRefreshToken: true
+      }
+    });
     const $app = document.getElementById('app');
 
     const norm = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
@@ -459,22 +465,26 @@
     }
 
     async function loadAll() {
-      const [prods, locs, movs, cats, provs] = await Promise.all([
-        sb.from('products').select('*').order('name'),
-        sb.from('locations').select('*').order('name'),
-        sb.from('movements').select('*, products(name, sku), locations(name)').order('created_at', { ascending: false }).limit(300),
-        sb.from('categories').select('*').order('name'),
-        sb.from('providers').select('*').order('name')
-      ]);
+      try {
+        const [prods, locs, movs, cats, provs] = await Promise.all([
+          sb.from('products').select('*').order('name'),
+          sb.from('locations').select('*').order('name'),
+          sb.from('movements').select('*, products(name, sku), locations(name)').order('created_at', { ascending: false }).limit(300),
+          sb.from('categories').select('*').order('name'),
+          sb.from('providers').select('*').order('name')
+        ]);
 
-      if (prods.data) S.products = prods.data;
-      if (locs.data) S.locations = locs.data;
-      if (movs.data) S.movements = movs.data;
-      if (cats.data) S.categories = cats.data;
-      if (provs.data) S.providers = provs.data;
+        if (prods.data) S.products = prods.data;
+        if (locs.data) S.locations = locs.data;
+        if (movs.data) S.movements = movs.data;
+        if (cats.data) S.categories = cats.data;
+        if (provs.data) S.providers = provs.data;
 
-      S.lowStockProducts = S.products.filter(p => calcProductStock(p.id) <= (p.min_stock || 0));
-      S.pendingMovements = S.movements.filter(m => m.status === 'pending');
+        S.lowStockProducts = S.products.filter(p => calcProductStock(p.id) <= (p.min_stock || 0));
+        S.pendingMovements = S.movements.filter(m => m.status === 'pending');
+      } catch (err) {
+        console.error('Error cargando datos:', err);
+      }
     }
 
     function calcProductStock(productId) {
@@ -509,38 +519,48 @@
         || null;
     }
 
-   // ============ AUTH ============
-    let authInitialized = false;
-
-    async function handleSession(session) {
-      if (session) {
-        S.user = session.user;
-        S.email = session.user.email || '';
-        await loadAll();
-        renderBody();
-      } else {
-        S.user = null;
-        renderLogin();
+    // ============ AUTH ============
+    async function enterApp(session) {
+      if (!session || !session.user) return false;
+      S.user = session.user;
+      S.email = session.user.email || '';
+      if (window.location.search.includes('code=') || window.location.hash.includes('access_token=')) {
+        window.history.replaceState({}, document.title, window.location.pathname);
       }
+      await loadAll();
+      renderBody();
+      return true;
     }
 
     sb.auth.onAuthStateChange(async (event, session) => {
       console.log('Auth event:', event, session?.user?.email);
-      if (event === 'SIGNED_IN' || event === 'INITIAL_SESSION' || event === 'TOKEN_REFRESHED') {
-        authInitialized = true;
-        await handleSession(session);
+      if (session) {
+        await enterApp(session);
       } else if (event === 'SIGNED_OUT') {
-        authInitialized = true;
-        await handleSession(null);
+        S.user = null;
+        renderLogin();
       }
     });
 
-    setTimeout(async () => {
-      if (!authInitialized) {
-        const { data: { session } } = await sb.auth.getSession();
-        await handleSession(session);
+    async function initAuth() {
+      const params = new URLSearchParams(window.location.search);
+      const code = params.get('code');
+      if (code) {
+        $app.innerHTML = '<div class="login-wrap"><p style="color:var(--muted)">Conectando con Google…</p></div>';
+        const { data, error } = await sb.auth.exchangeCodeForSession(code);
+        if (!error && data?.session) {
+          await enterApp(data.session);
+          return;
+        }
       }
-    }, 800);
+
+      const { data: { session } } = await sb.auth.getSession();
+      if (session) {
+        await enterApp(session);
+      } else {
+        renderLogin();
+      }
+    }
 
     function renderLogin() {
       $app.innerHTML = `
@@ -855,7 +875,6 @@
       `;
 
       document.getElementById('pending-list').addEventListener('click', async e => {
-        // 1. Cancelar pedido pendiente
         const cancelBtn = e.target.closest('button[data-cancel]');
         if (cancelBtn) {
           const id = cancelBtn.dataset.cancel;
@@ -873,7 +892,6 @@
           return;
         }
 
-        // 2. Confirmar llegada y subir foto si existe
         const confirmBtn = e.target.closest('button[data-confirm]');
         if (confirmBtn) {
           const id = confirmBtn.dataset.confirm;
@@ -1033,15 +1051,8 @@
       }
     }
 
-    // ============ INICIAR ============
-    sb.auth.onAuthStateChange((_event, session) => {
-      if (session && !S.user) {
-        S.user = session.user;
-        S.email = session.user.email || '';
-        loadAll().then(renderBody);
-      }
-    });
-
+    // ============ ARRANCAR ============
+    initAuth();
   </script>
 </body>
 </html>
