@@ -33,6 +33,7 @@
     .login-wrap {
       min-height: 100vh;
       display: flex;
+      flex-direction: column;
       align-items: center;
       justify-content: center;
       padding: 20px;
@@ -50,6 +51,7 @@
       align-items: center;
       justify-content: center;
       margin-bottom: 12px;
+      color: #fff;
     }
     .login-hero h1 {
       font-size: 24px;
@@ -66,13 +68,14 @@
     }
     .login-card h2 {
       font-size: 18px;
-      margin-bottom: 16px;
+      margin-bottom: 8px;
     }
     .login-card label {
       display: block;
       font-size: 13px;
       color: var(--muted);
       margin-bottom: 4px;
+      margin-top: 10px;
     }
     .login-card input {
       width: 100%;
@@ -139,6 +142,9 @@
     .app-header h1 {
       font-size: 16px;
       font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
     }
     .app-header .user-info {
       font-size: 12px;
@@ -181,6 +187,7 @@
       text-align: center;
       cursor: pointer;
       transition: border-color 0.2s;
+      position: relative;
     }
     .nav-item:hover { border-color: var(--accent); }
     .nav-item .icon {
@@ -191,11 +198,23 @@
       align-items: center;
       justify-content: center;
       margin-bottom: 8px;
-      font-size: 18px;
+      color: var(--accent);
     }
     .nav-item span {
+      display: block;
       font-size: 13px;
       font-weight: 600;
+    }
+    .nav-badge {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      background: var(--accent);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 99px;
     }
     /* Lists */
     .list-item {
@@ -207,6 +226,7 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 10px;
     }
     .list-item .info { flex: 1; }
     .list-item .info h4 {
@@ -218,11 +238,12 @@
       font-size: 12px;
       color: var(--muted);
     }
-    .list-item .badge {
+    .badge {
       padding: 3px 8px;
       border-radius: 6px;
       font-size: 11px;
       font-weight: 600;
+      white-space: nowrap;
     }
     .badge-green { background: rgba(34,197,94,0.15); color: var(--good); }
     .badge-red { background: rgba(239,68,68,0.15); color: var(--bad); }
@@ -257,11 +278,7 @@
     }
     /* Stock alert */
     .stock-low {
-      border-color: var(--bad) !important;
-      background: rgba(239,68,68,0.05) !important;
-    }
-    .stock-low .list-item {
-      border-left: 3px solid var(--bad);
+      border-left: 3px solid var(--bad) !important;
     }
     /* Messages */
     .msg {
@@ -270,40 +287,18 @@
       font-size: 13px;
       margin-top: 12px;
     }
+    .msg:empty { display: none; }
     .msg-ok { background: rgba(34,197,94,0.15); color: var(--good); }
     .msg-err { background: rgba(239,68,68,0.15); color: var(--bad); }
     .msg-info { background: rgba(59,130,246,0.15); color: #60a5fa; }
     .muted { color: var(--muted); }
     .sm { font-size: 13px; }
-    /* Tabs */
-    .tabs {
-      display: flex;
-      gap: 4px;
-      margin-bottom: 16px;
-      background: var(--surface);
-      border-radius: 10px;
-      padding: 4px;
-      border: 1px solid var(--border);
-    }
-    .tab {
-      flex: 1;
-      padding: 8px 12px;
-      text-align: center;
-      font-size: 13px;
-      font-weight: 600;
-      border-radius: 8px;
-      cursor: pointer;
-      color: var(--muted);
-      transition: all 0.2s;
-    }
-    .tab.active {
-      background: var(--accent);
-      color: #fff;
-    }
     /* Search */
     .search-bar {
       position: relative;
       margin-bottom: 12px;
+      display: flex;
+      gap: 8px;
     }
     .search-bar input {
       width: 100%;
@@ -324,13 +319,13 @@
       top: 50%;
       transform: translateY(-50%);
       color: var(--muted);
-      font-size: 14px;
+      display: flex;
     }
     /* Modal */
     .modal-overlay {
       position: fixed;
       top: 0; left: 0; right: 0; bottom: 0;
-      background: rgba(0,0,0,0.6);
+      background: rgba(0,0,0,0.75);
       z-index: 200;
       display: flex;
       align-items: center;
@@ -341,15 +336,15 @@
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 16px;
-      padding: 24px;
+      padding: 20px;
       width: 100%;
       max-width: 420px;
-      max-height: 80vh;
+      max-height: 85vh;
       overflow-y: auto;
     }
     .modal h3 {
       font-size: 16px;
-      margin-bottom: 16px;
+      margin-bottom: 12px;
     }
     /* Scanner */
     #reader {
@@ -357,20 +352,17 @@
       border-radius: 12px;
       overflow: hidden;
       margin-bottom: 12px;
+      background: #000;
     }
     /* Empty state */
     .empty-state {
       text-align: center;
-      padding: 40px 20px;
+      padding: 36px 20px;
       color: var(--muted);
-    }
-    .empty-state .icon {
-      font-size: 40px;
-      margin-bottom: 12px;
     }
     /* Section title */
     .section-title {
-      font-size: 14px;
+      font-size: 13px;
       font-weight: 700;
       color: var(--muted);
       text-transform: uppercase;
@@ -381,17 +373,10 @@
     .action-row {
       display: flex;
       gap: 8px;
-      margin-top: 12px;
+      margin-top: 10px;
     }
     .action-row .btn {
       flex: 1;
-    }
-    /* Footer */
-    .app-footer {
-      text-align: center;
-      padding: 20px;
-      font-size: 12px;
-      color: var(--muted);
     }
     /* Low stock section */
     .low-stock-alert {
@@ -399,30 +384,16 @@
       border: 1px solid var(--bad);
       border-radius: 10px;
       padding: 12px 14px;
-      margin-bottom: 12px;
+      margin-bottom: 14px;
     }
     .low-stock-alert h4 {
       color: var(--bad);
       font-size: 14px;
-      margin-bottom: 8px;
+      margin-bottom: 6px;
       display: flex;
       align-items: center;
       gap: 6px;
     }
-    /* Admin section */
-    .admin-section {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 16px;
-      margin-bottom: 12px;
-    }
-    .admin-section h3 {
-      font-size: 15px;
-      margin-bottom: 12px;
-      color: var(--accent);
-    }
-    /* Responsive */
     @media (max-width: 400px) {
       .nav-grid { grid-template-columns: 1fr; }
       .app-body { padding: 12px; }
@@ -437,34 +408,30 @@
 
   <script>
     // ============ CONFIGURACIÓN ============
-const SB_URL = 'https://rwhibhfuihporfismoxd.supabase.co';
-const SB_ANON = 'sb_publishable_PeRv2IojK0WM-WhGTNT93A_0TQx5ObN';
+    const SB_URL = 'https://rwhibhfuihporfismoxd.supabase.co';
+    const SB_ANON = 'sb_publishable_PeRv2IojK0WM-WhGTNT93A_0TQx5ObN';
     const sb = supabase.createClient(SB_URL, SB_ANON);
+    const $app = document.getElementById('app');
 
-    const norm = t => String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-    const esc = s => String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-    const svg = (icon, size=20) => {
+    const norm = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    const esc = s => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    const svg = (icon, size = 20) => {
       const icons = {
-        stock: '<svg width="'+size+'" height="'+size+'" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>',
-        inbound: '<svg width="'+size+'" height="'+size+'" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 19V5m-7 7l7-7 7 7"/></svg>',
-        outbound: '<svg width="'+size+'" height="'+size+'" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 5v14m7-7l-7 7-7-7"/></svg>',
-        catalog: '<svg width="'+size+'" height="'+size+'" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"/></svg>',
-        history: '<svg width="'+size+'" height="'+size+'" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>',
-        admin: '<svg width="'+size+'" height="'+size+'" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 15a3 3 0 100-6 3 3 0 000 6z"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 01-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>',
-        search: '<svg width="'+size+'" height="'+size+'" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>',
-        camera: '<svg width="'+size+'" height="'+size+'" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/><circle cx="12" cy="13" r="4"/></svg>',
-        alert: '<svg width="'+size+'" height="'+size+'" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>',
-        download: '<svg width="'+size+'" height="'+size+'" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>',
-        home: '<svg width="'+size+'" height="'+size+'" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>',
-        close: '<svg width="'+size+'" height="'+size+'" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>',
-        plus: '<svg width="'+size+'" height="'+size+'" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>',
-        trash: '<svg width="'+size+'" height="'+size+'" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/></svg>',
-        edit: '<svg width="'+size+'" height="'+size+'" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>'
+        stock: '<svg width="' + size + '" height="' + size + '" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>',
+        inbound: '<svg width="' + size + '" height="' + size + '" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 19V5m-7 7l7-7 7 7"/></svg>',
+        outbound: '<svg width="' + size + '" height="' + size + '" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 5v14m7-7l-7 7-7-7"/></svg>',
+        catalog: '<svg width="' + size + '" height="' + size + '" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"/></svg>',
+        history: '<svg width="' + size + '" height="' + size + '" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>',
+        search: '<svg width="' + size + '" height="' + size + '" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>',
+        camera: '<svg width="' + size + '" height="' + size + '" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/><circle cx="12" cy="13" r="4"/></svg>',
+        alert: '<svg width="' + size + '" height="' + size + '" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>',
+        home: '<svg width="' + size + '" height="' + size + '" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>',
+        plus: '<svg width="' + size + '" height="' + size + '" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>'
       };
       return icons[icon] || icons.stock;
     };
 
-    // ============ STATE ============
+    // ============ ESTADO ============
     let S = {
       user: null,
       email: '',
@@ -476,86 +443,69 @@ const SB_ANON = 'sb_publishable_PeRv2IojK0WM-WhGTNT93A_0TQx5ObN';
       page: 'home',
       search: '',
       selectedLocation: '',
-      showScanner: false,
-      scanning: false,
       lowStockProducts: [],
-      pendingMovements: [],
-      adminMode: false
+      pendingMovements: []
     };
 
+    let html5QrCode = null;
+
     // ============ HELPERS ============
-    function setMsg(text, type='') {
+    function setMsg(text, type = 'info') {
       const el = document.getElementById('msg');
       if (!el) return;
       el.textContent = text;
-      el.className = 'msg msg-' + type;
+      el.className = text ? 'msg msg-' + type : 'msg';
     }
 
     async function loadAll() {
-      const { data: prods } = await sb.from('products').select('*').order('name');
-      if (prods) S.products = prods;
+      const [prods, locs, movs, cats, provs] = await Promise.all([
+        sb.from('products').select('*').order('name'),
+        sb.from('locations').select('*').order('name'),
+        sb.from('movements').select('*, products(name, sku), locations(name)').order('created_at', { ascending: false }).limit(300),
+        sb.from('categories').select('*').order('name'),
+        sb.from('providers').select('*').order('name')
+      ]);
 
-      const { data: locs } = await sb.from('locations').select('*').order('name');
-      if (locs) S.locations = locs;
+      if (prods.data) S.products = prods.data;
+      if (locs.data) S.locations = locs.data;
+      if (movs.data) S.movements = movs.data;
+      if (cats.data) S.categories = cats.data;
+      if (provs.data) S.providers = provs.data;
 
-      const { data: movs } = await sb.from('movements')
-        .select('*, products(name, sku), locations(name)')
-        .order('created_at', { ascending: false });
-      if (movs) S.movements = movs;
-
-      const { data: cats } = await sb.from('categories').select('*').order('name');
-      if (cats) S.categories = cats;
-
-      const { data: provs } = await sb.from('providers').select('*').order('name');
-      if (provs) S.providers = provs;
-
-      // Calcular stock bajo
-      S.lowStockProducts = S.products.filter(p => {
-        const stock = calcProductStock(p.id);
-        return stock <= (p.min_stock || 0);
-      });
-
-      // Movimientos pendientes
+      S.lowStockProducts = S.products.filter(p => calcProductStock(p.id) <= (p.min_stock || 0));
       S.pendingMovements = S.movements.filter(m => m.status === 'pending');
     }
 
     function calcProductStock(productId) {
       return S.movements
         .filter(m => m.product_id === productId && m.status === 'received' && m.kind === 'in')
-        .reduce((sum, m) => sum + m.quantity, 0)
+        .reduce((sum, m) => sum + Number(m.quantity || 0), 0)
         - S.movements
         .filter(m => m.product_id === productId && m.status === 'received' && m.kind === 'out')
-        .reduce((sum, m) => sum + m.quantity, 0);
+        .reduce((sum, m) => sum + Number(m.quantity || 0), 0);
     }
 
     function calcStockByLocation(productId, locationId) {
       return S.movements
         .filter(m => m.product_id === productId && m.location_id === locationId && m.status === 'received' && m.kind === 'in')
-        .reduce((sum, m) => sum + m.quantity, 0)
+        .reduce((sum, m) => sum + Number(m.quantity || 0), 0)
         - S.movements
         .filter(m => m.product_id === productId && m.location_id === locationId && m.status === 'received' && m.kind === 'out')
-        .reduce((sum, m) => sum + m.quantity, 0);
-    }
-
-    function formatCurrency(n) {
-      return '$' + Number(n||0).toLocaleString('es-CL');
+        .reduce((sum, m) => sum + Number(m.quantity || 0), 0);
     }
 
     function formatDate(d) {
       if (!d) return '';
-      return new Date(d).toLocaleDateString('es-CL', { day:'2-digit', month:'short', year:'numeric' });
+      return new Date(d).toLocaleDateString('es-CL', { day: '2-digit', month: 'short', year: 'numeric' });
     }
 
-    function timeAgo(d) {
-      if (!d) return '';
-      const diff = Date.now() - new Date(d).getTime();
-      const mins = Math.floor(diff / 60000);
-      if (mins < 1) return 'Ahora';
-      if (mins < 60) return mins + 'm';
-      const hrs = Math.floor(mins / 60);
-      if (hrs < 24) return hrs + 'h';
-      const days = Math.floor(hrs / 24);
-      return days + 'd';
+    function findByCode(text) {
+      const t = norm(text).trim();
+      if (!t) return null;
+      return S.products.find(p => norm(p.sku) === t)
+        || S.products.find(p => String(p.id).toLowerCase() === t)
+        || S.products.find(p => norm(p.name).includes(t) || t.includes(norm(p.name)))
+        || null;
     }
 
     // ============ AUTH ============
@@ -594,4 +544,484 @@ const SB_ANON = 'sb_publishable_PeRv2IojK0WM-WhGTNT93A_0TQx5ObN';
           
           <button class="btn" id="btn-google" type="button" style="background:#fff;color:#333;border:1.5px solid var(--field);box-shadow:none">
             <span style="display:inline-flex;align-items:center;gap:8px">
-              <svg width="18" height="18" viewBox="0 0 48 48"><path fill="#FFC107" d="M43.611,20.083H42V20H24v8h11.303c-1.649,4.657-6.08,8-11.303,8c-6.627,0-12-5.373-12-12c0-6.627,5.373-12,12-12c3.059,0,5.842,1.154,7.961,3.039l5.657-5.657C34.046,6.053,29.268,4,24,4C12.955,4,4,12.955,4,24c0,11.045,8.955,20,20,20c11.045,0,20-8.955,20-20C44,22.659,43.862,21.35,43.611,20.083z"/><path fill="#FF3D00" d="M6.306,14.691l6.571,4.819C14.655,15.108,18.961,12,24,12c3.059,0,5.842,1.154,7.961,3.039l5.657-5.657C34.046,6.053,29.268,4,24,4C16.318,4,9.656,8.337,6.306,14.691z"/><path fill="#4CAF50" d="M24,44c5.166,0,9.
+              <svg width="18" height="18" viewBox="0 0 48 48">
+                <path fill="#FFC107" d="M43.611,20.083H42V20H24v8h11.303c-1.649,4.657-6.08,8-11.303,8c-6.627,0-12-5.373-12-12c0-6.627,5.373-12,12-12c3.059,0,5.842,1.154,7.961,3.039l5.657-5.657C34.046,6.053,29.268,4,24,4C12.955,4,4,12.955,4,24c0,11.045,8.955,20,20,20c11.045,0,20-8.955,20-20C44,22.659,43.862,21.35,43.611,20.083z"/>
+                <path fill="#FF3D00" d="M6.306,14.691l6.571,4.819C14.655,15.108,18.961,12,24,12c3.059,0,5.842,1.154,7.961,3.039l5.657-5.657C34.046,6.053,29.268,4,24,4C16.318,4,9.656,8.337,6.306,14.691z"/>
+                <path fill="#4CAF50" d="M24,44c5.166,0,9.86-1.977,13.409-5.192l-6.19-5.238C29.211,35.091,26.715,36,24,36c-5.202,0-9.619-3.317-11.283-7.946l-6.522,5.025C9.505,39.556,16.227,44,24,44z"/>
+                <path fill="#1976D2" d="M43.611,20.083H42V20H24v8h11.303c-0.792,2.237-2.231,4.166-4.087,5.571c0.001-0.001,0.002-0.001,0.003-0.002l6.19,5.238C36.971,39.205,44,34,44,24C44,22.659,43.862,21.35,43.611,20.083z"/>
+              </svg>
+              Continuar con Google
+            </span>
+          </button>
+          
+          <p class="msg" id="msg" role="status"></p>
+        </main>
+      </div>`;
+
+      document.getElementById("f-pass").addEventListener("submit", async e => {
+        e.preventDefault();
+        const btn = e.target.querySelector("button[type=submit]");
+        btn.disabled = true; setMsg("Iniciando sesión…", "info");
+        const email = document.getElementById("email").value.trim().toLowerCase();
+        const password = document.getElementById("pass").value;
+        const { error } = await sb.auth.signInWithPassword({ email, password });
+        btn.disabled = false;
+        if (error) setMsg("Correo o contraseña incorrectos: " + error.message, "err");
+      });
+
+      document.getElementById("btn-google").addEventListener("click", async () => {
+        const { error } = await sb.auth.signInWithOAuth({
+          provider: "google",
+          options: {
+            redirectTo: window.location.origin + window.location.pathname
+          }
+        });
+        if (error) setMsg("Error al conectar con Google: " + error.message, "err");
+      });
+    }
+
+    // ============ VISTAS PRINCIPALES ============
+    function renderBody() {
+      $app.innerHTML = `
+        <header class="app-header">
+          <div>
+            <h1>${svg("stock", 20)} Inventario 110km</h1>
+            <div class="user-info">${esc(S.email)}</div>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center">
+            ${S.page !== 'home' ? `<button class="btn btn-sm btn-outline" id="btn-home">${svg("home", 16)} Inicio</button>` : ''}
+            <button class="btn btn-sm btn-outline" id="btn-logout">Salir</button>
+          </div>
+        </header>
+        <main class="app-body">
+          <div id="view-container"></div>
+          <p class="msg" id="msg" role="status"></p>
+        </main>
+      `;
+
+      if (document.getElementById('btn-home')) {
+        document.getElementById('btn-home').addEventListener('click', () => {
+          stopScanner();
+          S.page = 'home';
+          renderBody();
+        });
+      }
+
+      document.getElementById('btn-logout').addEventListener('click', async () => {
+        stopScanner();
+        await sb.auth.signOut();
+        S.user = null;
+        renderLogin();
+      });
+
+      const container = document.getElementById('view-container');
+      if (S.page === 'home') renderHome(container);
+      else if (S.page === 'stock') renderStock(container);
+      else if (S.page === 'buy') renderBuy(container);
+      else if (S.page === 'arrive') renderArrive(container);
+      else if (S.page === 'catalog') renderCatalog(container);
+      else if (S.page === 'history') renderHistory(container);
+    }
+
+    function renderHome(el) {
+      el.innerHTML = `
+        ${S.lowStockProducts.length > 0 ? `
+          <div class="low-stock-alert">
+            <h4>${svg("alert", 18)} Atención: ${S.lowStockProducts.length} producto(s) con stock bajo</h4>
+            <p class="sm muted">Revisa la sección Stock para ver el detalle.</p>
+          </div>
+        ` : ''}
+
+        <div class="nav-grid">
+          <div class="nav-item" data-nav="stock">
+            <div class="icon">${svg("stock", 20)}</div>
+            <span>Stock Actual</span>
+            ${S.lowStockProducts.length > 0 ? `<span class="nav-badge" style="background:var(--bad)">${S.lowStockProducts.length}</span>` : ''}
+          </div>
+          <div class="nav-item" data-nav="buy">
+            <div class="icon">${svg("inbound", 20)}</div>
+            <span>Registrar Compra</span>
+          </div>
+          <div class="nav-item" data-nav="arrive">
+            <div class="icon">${svg("outbound", 20)}</div>
+            <span>Confirmar Llegada</span>
+            ${S.pendingMovements.length > 0 ? `<span class="nav-badge">${S.pendingMovements.length}</span>` : ''}
+          </div>
+          <div class="nav-item" data-nav="catalog">
+            <div class="icon">${svg("catalog", 20)}</div>
+            <span>Catálogo y Bodegas</span>
+          </div>
+          <div class="nav-item" data-nav="history" style="grid-column: span 2">
+            <div class="icon">${svg("history", 20)}</div>
+            <span>Historial de Movimientos</span>
+          </div>
+        </div>
+      `;
+
+      el.querySelectorAll('.nav-item').forEach(item => {
+        item.addEventListener('click', () => {
+          S.page = item.dataset.nav;
+          S.search = '';
+          renderBody();
+        });
+      });
+    }
+
+    function renderStock(el) {
+      const q = norm(S.search);
+      const filtered = S.products
+        .filter(p => !q || norm(p.name).includes(q) || norm(p.sku).includes(q))
+        .sort((a, b) => {
+          const lowA = calcProductStock(a.id) <= (a.min_stock || 0) ? 0 : 1;
+          const lowB = calcProductStock(b.id) <= (b.min_stock || 0) ? 0 : 1;
+          return lowA - lowB;
+        });
+
+      el.innerHTML = `
+        <h2 style="font-size:18px;margin-bottom:12px">Stock por Bodega</h2>
+        <div class="search-bar">
+          <span class="search-icon">${svg("search", 16)}</span>
+          <input id="inp-search" type="text" placeholder="Buscar producto o SKU..." value="${esc(S.search)}">
+          <button class="btn btn-sm btn-outline" id="btn-scan-stock" type="button" title="Escanear">${svg("camera", 18)}</button>
+        </div>
+        <div class="form-group">
+          <select id="sel-loc">
+            <option value="">Todas las bodegas (Total)</option>
+            ${S.locations.map(l => `<option value="${esc(l.id)}" ${S.selectedLocation === l.id ? 'selected' : ''}>${esc(l.name)}</option>`).join('')}
+          </select>
+        </div>
+        <div id="scanner-box"></div>
+        <div id="stock-list">
+          ${filtered.length === 0 ? `<div class="empty-state"><p>No hay productos que coincidan.</p></div>` : filtered.map(p => {
+            const qty = S.selectedLocation ? calcStockByLocation(p.id, S.selectedLocation) : calcProductStock(p.id);
+            const isLow = qty <= (p.min_stock || 0);
+            return `
+              <div class="list-item ${isLow ? 'stock-low' : ''}">
+                <div class="info">
+                  <h4>${esc(p.name)}</h4>
+                  <p>SKU: ${esc(p.sku || 'Sin SKU')} • Mínimo: ${p.min_stock || 0}</p>
+                </div>
+                <span class="badge ${isLow ? 'badge-red' : 'badge-green'}">${qty} ${esc(p.unit || 'unid.')}</span>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+
+      document.getElementById('inp-search').addEventListener('input', e => {
+        S.search = e.target.value;
+        renderStock(el);
+        document.getElementById('inp-search').focus();
+      });
+
+      document.getElementById('sel-loc').addEventListener('change', e => {
+        S.selectedLocation = e.target.value;
+        renderStock(el);
+      });
+
+      document.getElementById('btn-scan-stock').addEventListener('click', () => {
+        openScanner(code => {
+          const prod = findByCode(code);
+          S.search = prod ? prod.name : code;
+          renderStock(el);
+          if (!prod) setMsg(`Código "${code}" no encontrado en catálogo.`, "err");
+        });
+      });
+    }
+
+    function renderBuy(el) {
+      el.innerHTML = `
+        <h2 style="font-size:18px;margin-bottom:12px">Registrar Compra (En Tránsito)</h2>
+        <div class="card">
+          <form id="f-buy">
+            <div class="form-group">
+              <label>Producto</label>
+              <select id="buy-prod" required>
+                <option value="">Selecciona un producto...</option>
+                ${S.products.map(p => `<option value="${esc(p.id)}">${esc(p.name)} ${p.sku ? '(' + esc(p.sku) + ')' : ''}</option>`).join('')}
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Bodega / Destino</label>
+              <select id="buy-loc" required>
+                <option value="">Selecciona una bodega...</option>
+                ${S.locations.map(l => `<option value="${esc(l.id)}">${esc(l.name)}</option>`).join('')}
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Cantidad comprada</label>
+              <input id="buy-qty" type="number" min="1" step="any" required placeholder="Ej: 50">
+            </div>
+            <div class="form-group">
+              <label>Orden de Compra / Referencia (opcional)</label>
+              <input id="buy-ref" type="text" placeholder="Ej: OC-1024">
+            </div>
+            <div class="form-group">
+              <label>Nota (opcional)</label>
+              <textarea id="buy-note" placeholder="Proveedor o detalle de entrega..."></textarea>
+            </div>
+            <button class="btn" type="submit">Guardar Compra en Tránsito</button>
+          </form>
+        </div>
+      `;
+
+      document.getElementById('f-buy').addEventListener('submit', async e => {
+        e.preventDefault();
+        const btn = e.target.querySelector('button[type=submit]');
+        btn.disabled = true; setMsg("Registrando compra…", "info");
+
+        const payload = {
+          product_id: document.getElementById('buy-prod').value,
+          location_id: document.getElementById('buy-loc').value,
+          kind: 'in',
+          status: 'pending',
+          quantity: Number(document.getElementById('buy-qty').value),
+          invoice_ref: document.getElementById('buy-ref').value.trim() || null,
+          note: document.getElementById('buy-note').value.trim() || null,
+          created_by: S.email
+        };
+
+        const { error } = await sb.from('movements').insert(payload);
+        btn.disabled = false;
+
+        if (error) return setMsg("Error al guardar: " + error.message, "err");
+        await loadAll();
+        e.target.reset();
+        setMsg("Compra registrada. Quedó pendiente en 'Confirmar Llegada'.", "ok");
+      });
+    }
+
+    function renderArrive(el) {
+      el.innerHTML = `
+        <h2 style="font-size:18px;margin-bottom:12px">Pedidos Pendientes de Llegada</h2>
+        <div id="pending-list">
+          ${S.pendingMovements.length === 0 ? `
+            <div class="empty-state">
+              <p>No hay compras pendientes por recibir.</p>
+            </div>
+          ` : S.pendingMovements.map(m => `
+            <div class="card">
+              <div style="display:flex;justify-content:space-between;align-items:start;margin-bottom:8px">
+                <div>
+                  <h3 style="margin:0">${esc(m.products?.name || 'Producto')}</h3>
+                  <p>Bodega: <strong>${esc(m.locations?.name || 'Sin bodega')}</strong> • ${formatDate(m.created_at)}</p>
+                </div>
+                <span class="badge badge-yellow">Esperado: ${m.quantity}</span>
+              </div>
+
+              <div class="form-group">
+                <label>Cantidad real recibida</label>
+                <input type="number" min="1" step="any" data-qty="${esc(m.id)}" value="${esc(m.quantity)}">
+              </div>
+
+              <div class="form-group">
+                <label>N° Factura o Guía de Despacho</label>
+                <input type="text" data-inv="${esc(m.id)}" value="${esc(m.invoice_ref || '')}" placeholder="Ej: Factura 8832">
+              </div>
+
+              <div class="form-group">
+                <label>Foto de factura/guía (opcional)</label>
+                <input type="file" accept="image/*" data-file="${esc(m.id)}" style="padding:6px">
+              </div>
+
+              <div class="action-row">
+                <button class="btn" type="button" data-confirm="${esc(m.id)}" data-exp="${esc(m.quantity)}">Confirmar llegada</button>
+                <button class="btn btn-outline" type="button" style="color:var(--bad);border-color:var(--bad)" data-cancel="${esc(m.id)}">Cancelar pedido</button>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+
+      document.getElementById('pending-list').addEventListener('click', async e => {
+        // 1. Cancelar pedido pendiente
+        const cancelBtn = e.target.closest('button[data-cancel]');
+        if (cancelBtn) {
+          const id = cancelBtn.dataset.cancel;
+          if (!confirm("¿Seguro que quieres cancelar este pedido pendiente?")) return;
+          cancelBtn.disabled = true; cancelBtn.textContent = "Cancelando…";
+
+          const { error } = await sb.from('movements').update({ status: 'cancelled' }).eq('id', id);
+          if (error) {
+            cancelBtn.disabled = false; cancelBtn.textContent = "Cancelar pedido";
+            return setMsg("Error al cancelar: " + error.message, "err");
+          }
+          await loadAll();
+          renderBody();
+          setMsg("Pedido cancelado.", "ok");
+          return;
+        }
+
+        // 2. Confirmar llegada y subir foto si existe
+        const confirmBtn = e.target.closest('button[data-confirm]');
+        if (confirmBtn) {
+          const id = confirmBtn.dataset.confirm;
+          const real_qty = Number(document.querySelector(`input[data-qty="${id}"]`).value);
+          const invoice_ref = document.querySelector(`input[data-inv="${id}"]`).value.trim() || null;
+          const fileInput = document.querySelector(`input[data-file="${id}"]`);
+
+          if (!real_qty || real_qty <= 0) return setMsg("Ingresa una cantidad válida.", "err");
+
+          confirmBtn.disabled = true; confirmBtn.textContent = "Guardando…";
+          let invoice_url = null;
+
+          if (fileInput && fileInput.files && fileInput.files[0]) {
+            const file = fileInput.files[0];
+            const cleanName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+            const path = `${id}/${Date.now()}_${cleanName}`;
+            const { error: upErr } = await sb.storage.from('documentos').upload(path, file);
+            if (!upErr) {
+              const { data: pub } = sb.storage.from('documentos').getPublicUrl(path);
+              invoice_url = pub?.publicUrl || null;
+            }
+          }
+
+          const updateData = { status: 'received', quantity: real_qty, invoice_ref };
+          if (invoice_url) updateData.invoice_url = invoice_url;
+
+          const { error } = await sb.from('movements').update(updateData).eq('id', id);
+          if (error) {
+            confirmBtn.disabled = false; confirmBtn.textContent = "Confirmar llegada";
+            return setMsg("Error al confirmar: " + error.message, "err");
+          }
+          await loadAll();
+          renderBody();
+          setMsg("Llegada confirmada y stock actualizado.", "ok");
+        }
+      });
+    }
+
+    function renderCatalog(el) {
+      el.innerHTML = `
+        <h2 style="font-size:18px;margin-bottom:12px">Catálogo y Bodegas</h2>
+        
+        <div class="card">
+          <h3>+ Nuevo Producto</h3>
+          <form id="f-new-prod">
+            <div class="form-group">
+              <label>Nombre del producto</label>
+              <input id="np-name" type="text" required placeholder="Ej: Guantes Nitrilo Talla L">
+            </div>
+            <div class="form-group">
+              <label>SKU o Código de Barras (opcional)</label>
+              <input id="np-sku" type="text" placeholder="Ej: 780123456789">
+            </div>
+            <div class="form-group">
+              <label>Stock mínimo de alerta</label>
+              <input id="np-min" type="number" min="0" value="5">
+            </div>
+            <button class="btn" type="submit">Agregar Producto</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <h3>+ Nueva Bodega / Punto</h3>
+          <form id="f-new-loc">
+            <div class="form-group">
+              <label>Nombre de la bodega</label>
+              <input id="nl-name" type="text" required placeholder="Ej: Bodega Central / Arrayanes">
+            </div>
+            <button class="btn btn-outline" type="submit">Agregar Bodega</button>
+          </form>
+        </div>
+
+        <div class="section-title">Bodegas Activas (${S.locations.length})</div>
+        ${S.locations.map(l => `
+          <div class="list-item">
+            <div class="info"><h4>${esc(l.name)}</h4></div>
+          </div>
+        `).join('')}
+      `;
+
+      document.getElementById('f-new-prod').addEventListener('submit', async e => {
+        e.preventDefault();
+        const name = document.getElementById('np-name').value.trim();
+        const sku = document.getElementById('np-sku').value.trim() || null;
+        const min_stock = Number(document.getElementById('np-min').value || 0);
+
+        const { error } = await sb.from('products').insert({ name, sku, min_stock });
+        if (error) return setMsg("Error: " + error.message, "err");
+        await loadAll();
+        renderBody();
+        setMsg("Producto agregado al catálogo.", "ok");
+      });
+
+      document.getElementById('f-new-loc').addEventListener('submit', async e => {
+        e.preventDefault();
+        const name = document.getElementById('nl-name').value.trim();
+        const { error } = await sb.from('locations').insert({ name });
+        if (error) return setMsg("Error: " + error.message, "err");
+        await loadAll();
+        renderBody();
+        setMsg("Bodega agregada.", "ok");
+      });
+    }
+
+    function renderHistory(el) {
+      el.innerHTML = `
+        <h2 style="font-size:18px;margin-bottom:12px">Últimos Movimientos</h2>
+        ${S.movements.length === 0 ? `<div class="empty-state"><p>Sin movimientos registrados aún.</p></div>` : S.movements.map(m => {
+          const badgeClass = m.status === 'cancelled' ? 'badge-red' : (m.status === 'pending' ? 'badge-yellow' : 'badge-green');
+          const statusLabel = m.status === 'cancelled' ? 'Cancelado' : (m.status === 'pending' ? 'En tránsito' : 'Recibido');
+          return `
+            <div class="list-item">
+              <div class="info">
+                <h4>${esc(m.products?.name || 'Producto')} (${m.quantity})</h4>
+                <p>${esc(m.locations?.name || '')} • ${formatDate(m.created_at)} ${m.invoice_ref ? '• Doc: ' + esc(m.invoice_ref) : ''}</p>
+                ${m.invoice_url ? `<a class="link" href="${esc(m.invoice_url)}" target="_blank">Ver factura adjunta</a>` : ''}
+              </div>
+              <span class="badge ${badgeClass}">${statusLabel}</span>
+            </div>
+          `;
+        }).join('')}
+      `;
+    }
+
+    // ============ ESCÁNER ============
+    function openScanner(onDetected) {
+      const box = document.getElementById('scanner-box');
+      if (!box) return;
+      box.innerHTML = `
+        <div class="card">
+          <div id="reader"></div>
+          <button class="btn btn-outline" id="btn-close-scan" type="button">Cerrar cámara</button>
+        </div>
+      `;
+      document.getElementById('btn-close-scan').addEventListener('click', () => {
+        stopScanner();
+        box.innerHTML = '';
+      });
+
+      html5QrCode = new Html5Qrcode("reader");
+      html5QrCode.start(
+        { facingMode: "environment" },
+        { fps: 10, qrbox: { width: 250, height: 150 } },
+        decodedText => {
+          stopScanner();
+          box.innerHTML = '';
+          onDetected(decodedText);
+        }
+      ).catch(err => {
+        setMsg("No se pudo abrir la cámara: " + err, "err");
+      });
+    }
+
+    function stopScanner() {
+      if (html5QrCode && html5QrCode.isScanning) {
+        html5QrCode.stop().catch(() => {});
+      }
+    }
+
+    // ============ INICIAR ============
+    sb.auth.onAuthStateChange((_event, session) => {
+      if (session && !S.user) {
+        S.user = session.user;
+        S.email = session.user.email || '';
+        loadAll().then(renderBody);
+      }
+    });
+
+    checkAuth();
+  </script>
+</body>
+</html>
