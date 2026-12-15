@@ -474,6 +474,14 @@
       flex-shrink: 0;
     }
 
+    .stock-side {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
     .hist-footer-actions {
       display: flex;
       flex-wrap: wrap;
@@ -509,6 +517,7 @@
     .badge-green { background: var(--good-soft); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.28); }
     .badge-red { background: var(--bad-soft); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.32); }
     .badge-yellow { background: var(--warn-soft); color: var(--accent-bright); border: 1px solid rgba(245, 158, 11, 0.35); }
+    .badge-muted { background: rgba(184, 152, 120, 0.14); color: var(--text-secondary); border: 1px solid var(--border); }
 
     .hist-badges {
       display: flex;
@@ -709,7 +718,7 @@
       flex-direction: column;
     }
 
-    /* Modal comprobante en grande (Punto 4) */
+    /* Modal comprobante en grande */
     .img-modal-backdrop {
       position: fixed;
       inset: 0;
@@ -855,6 +864,15 @@
       if (!el) return;
       el.textContent = text;
       el.className = text ? 'msg msg-' + type : 'msg';
+    }
+
+    function isToday(dateStr) {
+      if (!dateStr) return false;
+      const d = new Date(dateStr);
+      const now = new Date();
+      return d.getFullYear() === now.getFullYear()
+        && d.getMonth() === now.getMonth()
+        && d.getDate() === now.getDate();
     }
 
     function openReceiptModal(url, title) {
@@ -1268,13 +1286,17 @@
         : filtered.map(p => {
             const qty = S.selectedLocation ? calcStockByLocation(p.id, S.selectedLocation) : calcProductStock(p.id);
             const isLow = qty <= (p.min_stock || 0);
+            const unit = p.unit || 'unid.';
             return `
               <div class="list-item ${isLow ? 'stock-low' : ''}">
                 <div class="info">
                   <h4>${esc(p.name)}</h4>
                   <p>SKU: <span class="mono">${esc(p.sku || 'Sin SKU')}</span> • Mínimo: <span class="mono">${p.min_stock || 0}</span></p>
                 </div>
-                <span class="badge ${isLow ? 'badge-red' : 'badge-green'}">${qty} ${esc(p.unit || 'unid.')}</span>
+                <div class="stock-side">
+                  <span class="badge ${isLow ? 'badge-red' : 'badge-green'}">${qty} ${esc(unit)}</span>
+                  <button class="btn btn-xs btn-outline" type="button" data-copy-stock="${esc(p.id)}" data-qty="${qty}">Copiar</button>
+                </div>
               </div>
             `;
           }).join('');
@@ -1324,6 +1346,18 @@
       document.getElementById('sel-stock-sort').addEventListener('change', e => {
         S.stockSort = e.target.value;
         renderStockListOnly();
+      });
+
+      document.getElementById('stock-list').addEventListener('click', e => {
+        const copyBtn = e.target.closest('button[data-copy-stock]');
+        if (!copyBtn) return;
+        const prod = S.products.find(x => String(x.id) === String(copyBtn.dataset.copyStock));
+        if (!prod) return;
+        const qty = copyBtn.dataset.qty;
+        const locObj = S.locations.find(l => l.id === S.selectedLocation);
+        const locText = locObj ? locObj.name : 'Total bodegas';
+        const txt = `${prod.name} (SKU: ${prod.sku || 'Sin SKU'}) — Stock: ${qty} ${prod.unit || 'unid.'} [${locText}]`;
+        copyTextToClipboard(txt, "Dato de stock copiado.");
       });
 
       document.getElementById('btn-scan-stock').addEventListener('click', () => {
@@ -2362,6 +2396,8 @@
         const hasDiscrepancy = m.status === 'received' && cantRec !== cantOc;
         const diff = cantRec - cantOc;
         const diffText = diff > 0 ? `Dif: +${diff}` : `Dif: ${diff}`;
+        const missingReceipt = m.status === 'received' && !m.invoice_url;
+        const todayTag = isToday(m.created_at);
 
         return `
           <div class="list-item ${hasDiscrepancy ? 'item-discrepancy' : ''}">
@@ -2377,7 +2413,9 @@
             </div>
             <div class="hist-badges">
               <span class="badge ${badgeClass}">${statusLabel}</span>
+              ${todayTag ? `<span class="badge badge-muted">Hoy</span>` : ''}
               ${hasDiscrepancy ? `<span class="badge badge-red">${esc(diffText)}</span>` : ''}
+              ${missingReceipt ? `<span class="badge badge-yellow">Sin factura adjunta</span>` : ''}
             </div>
           </div>
         `;
@@ -2390,7 +2428,10 @@
       el.innerHTML = `
         <div class="page-header">
           <h2>Historial de Movimientos</h2>
-          <button class="btn btn-sm btn-outline" id="btn-export-history" type="button">${svg("download", 15)} Descargar Excel</button>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn btn-sm btn-outline" id="btn-clear-hist" type="button">Limpiar filtros</button>
+            <button class="btn btn-sm btn-outline" id="btn-export-history" type="button">${svg("download", 15)} Descargar Excel</button>
+          </div>
         </div>
         <div class="kpi-strip" id="history-kpis"></div>
         <div class="search-bar">
@@ -2419,6 +2460,14 @@
       `;
 
       renderHistoryListOnly();
+
+      document.getElementById('btn-clear-hist').addEventListener('click', () => {
+        S.historySearch = '';
+        S.historyStatus = 'all';
+        S.historyLoc = '';
+        S.historyProv = '';
+        renderBody();
+      });
 
       document.getElementById('hist-search').addEventListener('input', e => {
         S.historySearch = e.target.value;
