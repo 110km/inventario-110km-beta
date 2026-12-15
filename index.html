@@ -538,6 +538,25 @@
     .form-group { margin-bottom: 14px; position: relative; }
     .form-group label { display: block; font-size: 12.5px; font-weight: 500; color: var(--text-secondary); margin-bottom: 6px; }
 
+    .file-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .file-row input[type="file"] {
+      flex: 1;
+      min-width: 180px;
+      padding: 7px 10px;
+    }
+
+    .file-status {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 5px;
+    }
+
     .form-group input,
     .form-group select,
     .form-group textarea {
@@ -752,6 +771,7 @@
       display: flex;
       gap: 8px;
       flex-wrap: wrap;
+      align-items: center;
     }
 
     .img-modal-body {
@@ -872,6 +892,18 @@
         && d.getDate() === now.getDate();
     }
 
+    function clearFileInput(inputEl, statusEl) {
+      if (!inputEl) return;
+      inputEl.value = '';
+      // En algunos navegadores asignar un nuevo DataTransfer limpia mejor la FileList
+      try {
+        inputEl.files = new DataTransfer().files;
+      } catch (_) {}
+      if (statusEl) {
+        statusEl.textContent = 'Sin foto adjunta';
+      }
+    }
+
     function fileToCompactDataUrl(file, maxWidth = 1100, quality = 0.72) {
       return new Promise((resolve, reject) => {
         if (!file) return resolve(null);
@@ -905,21 +937,28 @@
     }
 
     function openDocsModal(mov) {
-      const docs = [];
-      if (mov.oc_url) {
-        docs.push({
-          key: 'oc',
-          label: mov.oc_ref ? `OC (${mov.oc_ref})` : 'Orden de Compra (OC)',
-          url: mov.oc_url
-        });
+      function getAvailableDocs() {
+        const list = [];
+        if (mov.oc_url) {
+          list.push({
+            key: 'oc',
+            col: 'oc_url',
+            label: mov.oc_ref ? `OC (${mov.oc_ref})` : 'Orden de Compra (OC)',
+            url: mov.oc_url
+          });
+        }
+        if (mov.invoice_url) {
+          list.push({
+            key: 'inv',
+            col: 'invoice_url',
+            label: mov.invoice_ref ? `Factura / Guía (${mov.invoice_ref})` : 'Factura / Guía',
+            url: mov.invoice_url
+          });
+        }
+        return list;
       }
-      if (mov.invoice_url) {
-        docs.push({
-          key: 'inv',
-          label: mov.invoice_ref ? `Factura / Guía (${mov.invoice_ref})` : 'Factura / Guía',
-          url: mov.invoice_url
-        });
-      }
+
+      let docs = getAvailableDocs();
       if (docs.length === 0) return;
 
       const existing = document.getElementById('receipt-modal');
@@ -931,22 +970,30 @@
       modal.className = 'img-modal-backdrop';
 
       function renderModalContent() {
-        const current = docs[activeIdx] || docs[0];
+        docs = getAvailableDocs();
+        if (docs.length === 0) {
+          modal.remove();
+          return;
+        }
+        if (activeIdx >= docs.length) activeIdx = 0;
+        const current = docs[activeIdx];
+
         modal.innerHTML = `
           <div class="img-modal-card" role="dialog" aria-modal="true">
             <div class="img-modal-header">
               <h3>${esc(mov.products?.name || 'Comprobante')}</h3>
               <button class="btn btn-xs btn-outline" id="btn-close-modal" type="button">Cerrar</button>
             </div>
-            ${docs.length > 1 ? `
-              <div class="doc-tabs">
-                ${docs.map((d, idx) => `
-                  <button class="btn btn-xs ${idx === activeIdx ? '' : 'btn-outline'}" type="button" data-doc-tab="${idx}">
-                    ${esc(d.label)}
-                  </button>
-                `).join('')}
-              </div>
-            ` : `<p class="muted sm" style="margin:0">${esc(current.label)}</p>`}
+            <div class="doc-tabs">
+              ${docs.length > 1 ? docs.map((d, idx) => `
+                <button class="btn btn-xs ${idx === activeIdx ? '' : 'btn-outline'}" type="button" data-doc-tab="${idx}">
+                  ${esc(d.label)}
+                </button>
+              `).join('') : `<span class="muted sm">${esc(current.label)}</span>`}
+              <button class="btn btn-xs btn-danger" id="btn-delete-saved-doc" type="button" style="margin-left:auto">
+                ${svg("trash", 13)} Borrar foto guardada
+              </button>
+            </div>
             <div class="img-modal-body">
               <img src="${esc(current.url)}" alt="${esc(current.label)}">
             </div>
@@ -958,6 +1005,24 @@
             activeIdx = Number(btn.dataset.docTab);
             renderModalContent();
           });
+        });
+
+        modal.querySelector('#btn-delete-saved-doc').addEventListener('click', async () => {
+          if (!confirm(`¿Seguro que quieres borrar esta foto (${current.label}) del movimiento?`)) return;
+          const delBtn = modal.querySelector('#btn-delete-saved-doc');
+          delBtn.disabled = true;
+          delBtn.textContent = "Borrando…";
+          const { error } = await sb.from('movements').update({ [current.col]: null }).eq('id', mov.id);
+          if (error) {
+            delBtn.disabled = false;
+            delBtn.textContent = "Borrar foto guardada";
+            return setMsg("No se pudo borrar la foto: " + error.message, "err");
+          }
+          mov[current.col] = null;
+          await loadAll();
+          renderHistoryListOnly();
+          setMsg("Foto borrada del movimiento.", "ok");
+          renderModalContent();
         });
 
         modal.querySelector('#btn-close-modal').addEventListener('click', () => modal.remove());
@@ -1587,7 +1652,11 @@
             </div>
             <div class="form-group">
               <label>Foto de Orden de Compra / OC (opcional)</label>
-              <input id="buy-oc-file" type="file" accept="image/*" style="padding:7px">
+              <div class="file-row">
+                <input id="buy-oc-file" type="file" accept="image/*">
+                <button class="btn btn-xs btn-outline" id="btn-clear-oc-file" type="button">Quitar foto</button>
+              </div>
+              <div class="file-status" id="buy-oc-status">Sin foto adjunta</div>
             </div>
             <div class="form-group">
               <label>Observación / Justificación (opcional)</label>
@@ -1597,6 +1666,19 @@
           </form>
         </div>
       `;
+
+      const ocFileInput = document.getElementById('buy-oc-file');
+      const ocFileStatus = document.getElementById('buy-oc-status');
+
+      ocFileInput.addEventListener('change', () => {
+        const f = ocFileInput.files?.[0];
+        ocFileStatus.textContent = f ? `Adjuntada: ${f.name}` : 'Sin foto adjunta';
+      });
+
+      document.getElementById('btn-clear-oc-file').addEventListener('click', () => {
+        clearFileInput(ocFileInput, ocFileStatus);
+        setMsg("Foto de OC quitada.", "info");
+      });
 
       const prodInput = document.getElementById('buy-prod-text');
       const prodList = document.getElementById('buy-prod-list');
@@ -1684,7 +1766,7 @@
         btn.disabled = true; setMsg("Registrando compra…", "info");
 
         let ocUrl = null;
-        const ocFile = document.getElementById('buy-oc-file').files?.[0];
+        const ocFile = ocFileInput.files?.[0];
         if (ocFile) {
           try {
             ocUrl = await fileToCompactDataUrl(ocFile);
@@ -1720,6 +1802,7 @@
         selectedProvName = '';
         selectedLocId = '';
         e.target.reset();
+        clearFileInput(ocFileInput, ocFileStatus);
         setMsg("Compra registrada. Quedó pendiente en 'Confirmar Llegada'.", "ok");
       });
     }
@@ -1782,7 +1865,11 @@
 
               <div class="form-group">
                 <label>Foto de factura/guía (opcional)</label>
-                <input type="file" accept="image/*" data-file="${esc(m.id)}" style="padding:7px">
+                <div class="file-row">
+                  <input type="file" accept="image/*" data-file="${esc(m.id)}">
+                  <button class="btn btn-xs btn-outline" type="button" data-clear-file="${esc(m.id)}">Quitar foto</button>
+                </div>
+                <div class="file-status" data-file-status="${esc(m.id)}">Sin foto adjunta</div>
               </div>
 
               <div class="action-row">
@@ -1796,6 +1883,15 @@
 
       const pendingList = document.getElementById('pending-list');
 
+      pendingList.addEventListener('change', e => {
+        const fileInp = e.target.closest('input[data-file]');
+        if (!fileInp) return;
+        const id = fileInp.dataset.file;
+        const stEl = document.querySelector(`[data-file-status="${id}"]`);
+        const f = fileInp.files?.[0];
+        if (stEl) stEl.textContent = f ? `Adjuntada: ${f.name}` : 'Sin foto adjunta';
+      });
+
       pendingList.addEventListener('input', e => {
         const qtyInp = e.target.closest('input[data-qty]');
         if (!qtyInp) return;
@@ -1803,6 +1899,16 @@
       });
 
       pendingList.addEventListener('click', async e => {
+        const clearFileBtn = e.target.closest('button[data-clear-file]');
+        if (clearFileBtn) {
+          const id = clearFileBtn.dataset.clearFile;
+          const fileInp = document.querySelector(`input[data-file="${id}"]`);
+          const stEl = document.querySelector(`[data-file-status="${id}"]`);
+          clearFileInput(fileInp, stEl);
+          setMsg("Foto de factura quitada.", "info");
+          return;
+        }
+
         const cancelBtn = e.target.closest('button[data-cancel]');
         if (cancelBtn) {
           const id = cancelBtn.dataset.cancel;
