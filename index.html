@@ -302,6 +302,46 @@
       background: rgba(255, 255, 255, 0.08);
     }
 
+    /* Resumen rápido */
+    .kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(125px, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .kpi-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .kpi-box .kpi-val {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .kpi-box .kpi-lbl {
+      font-size: 11.5px;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    .kpi-box.kpi-bad { border-color: rgba(239, 68, 68, 0.35); }
+    .kpi-box.kpi-bad .kpi-val { color: #f87171; }
+
+    .kpi-box.kpi-good { border-color: rgba(34, 197, 94, 0.3); }
+    .kpi-box.kpi-good .kpi-val { color: #4ade80; }
+
+    .kpi-box.kpi-warn { border-color: rgba(245, 158, 11, 0.35); }
+    .kpi-box.kpi-warn .kpi-val { color: var(--accent-bright); }
+
     /* Home 2x2 + barra inferior ancha */
     .home-grid-2x2 {
       display: grid;
@@ -434,6 +474,14 @@
       flex-shrink: 0;
     }
 
+    .hist-footer-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin-top: 8px;
+    }
+
     .edit-box {
       background: var(--surface2);
       border: 1px solid var(--border-strong);
@@ -473,6 +521,17 @@
     .item-discrepancy {
       border-left: 3.5px solid var(--bad) !important;
       background: linear-gradient(90deg, rgba(239, 68, 68, 0.07) 0%, var(--surface) 28%);
+    }
+
+    .partial-hint {
+      margin-top: 6px;
+      padding: 8px 11px;
+      border-radius: var(--radius-sm);
+      background: var(--warn-soft);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      color: var(--accent-bright);
+      font-size: 12.5px;
+      font-weight: 600;
     }
 
     /* Forms & Combobox */
@@ -650,6 +709,61 @@
       flex-direction: column;
     }
 
+    /* Modal comprobante en grande (Punto 4) */
+    .img-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.85);
+      z-index: 250;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .img-modal-card {
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      padding: 14px;
+      max-width: 640px;
+      width: 100%;
+      max-height: 90vh;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: var(--shadow);
+    }
+
+    .img-modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .img-modal-header h3 {
+      font-size: 15px;
+      margin: 0;
+      color: var(--accent-bright);
+    }
+
+    .img-modal-body {
+      overflow: auto;
+      text-align: center;
+      background: #090604;
+      border-radius: var(--radius-sm);
+      padding: 8px;
+    }
+
+    .img-modal-body img {
+      max-width: 100%;
+      height: auto;
+      border-radius: var(--radius-sm);
+      display: block;
+      margin: 0 auto;
+    }
+
     @media (max-width: 520px) {
       .home-grid-2x2, .filter-row, .edit-grid-2 { grid-template-columns: 1fr; }
       .app-body { padding: 14px 12px 34px; }
@@ -718,14 +832,15 @@
       search: '',
       stockSort: 'low',
       catalogSearch: '',
-      catalogType: 'all', // 'all' | 'products' | 'providers' | 'locations'
+      catalogType: 'all',
       catalogSort: 'az',
       editingProdId: null,
       editingProvId: null,
       editingLocId: null,
       historySearch: '',
-      historyStatus: 'all', // 'all' | 'received' | 'pending' | 'cancelled'
+      historyStatus: 'all',
       historyLoc: '',
+      historyProv: '',
       selectedLocation: '',
       lowStockProducts: [],
       pendingMovements: [],
@@ -740,6 +855,60 @@
       if (!el) return;
       el.textContent = text;
       el.className = text ? 'msg msg-' + type : 'msg';
+    }
+
+    function openReceiptModal(url, title) {
+      if (!url) return;
+      const existing = document.getElementById('receipt-modal');
+      if (existing) existing.remove();
+
+      const modal = document.createElement('div');
+      modal.id = 'receipt-modal';
+      modal.className = 'img-modal-backdrop';
+      modal.innerHTML = `
+        <div class="img-modal-card" role="dialog" aria-modal="true">
+          <div class="img-modal-header">
+            <h3>${esc(title || 'Comprobante adjunto')}</h3>
+            <button class="btn btn-xs btn-outline" id="btn-close-modal" type="button">Cerrar</button>
+          </div>
+          <div class="img-modal-body">
+            <img src="${esc(url)}" alt="Comprobante">
+          </div>
+        </div>
+      `;
+      document.body.appendChild(modal);
+
+      modal.addEventListener('click', e => {
+        if (e.target === modal || e.target.id === 'btn-close-modal') {
+          modal.remove();
+        }
+      });
+    }
+
+    function copyTextToClipboard(text, successMsg) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text)
+          .then(() => setMsg(successMsg || "Detalle copiado.", "ok"))
+          .catch(() => fallbackCopy(text, successMsg));
+      } else {
+        fallbackCopy(text, successMsg);
+      }
+    }
+
+    function fallbackCopy(text, successMsg) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        setMsg(successMsg || "Detalle copiado.", "ok");
+      } catch (_) {
+        setMsg("No se pudo copiar automáticamente.", "err");
+      }
+      document.body.removeChild(ta);
     }
 
     function downloadStyledExcel(filename, headerBg, headers, rowsHtml) {
@@ -1063,10 +1232,36 @@
         });
     }
 
+    function renderStockSummary(filtered) {
+      const kpiEl = document.getElementById('stock-kpis');
+      if (!kpiEl) return;
+      const lowCount = filtered.filter(p => {
+        const qty = S.selectedLocation ? calcStockByLocation(p.id, S.selectedLocation) : calcProductStock(p.id);
+        return qty <= (p.min_stock || 0);
+      }).length;
+      const okCount = filtered.length - lowCount;
+
+      kpiEl.innerHTML = `
+        <div class="kpi-box">
+          <span class="kpi-val">${filtered.length}</span>
+          <span class="kpi-lbl">Productos listados</span>
+        </div>
+        <div class="kpi-box kpi-bad">
+          <span class="kpi-val">${lowCount}</span>
+          <span class="kpi-lbl">Bajo mínimo</span>
+        </div>
+        <div class="kpi-box kpi-good">
+          <span class="kpi-val">${okCount}</span>
+          <span class="kpi-lbl">Stock OK</span>
+        </div>
+      `;
+    }
+
     function renderStockListOnly() {
       const listEl = document.getElementById('stock-list');
       if (!listEl) return;
       const filtered = getSortedStockProducts();
+      renderStockSummary(filtered);
 
       listEl.innerHTML = filtered.length === 0
         ? `<div class="empty-state"><p>No hay productos que coincidan.</p></div>`
@@ -1091,6 +1286,7 @@
           <h2>Stock por Bodega / Planta</h2>
           <button class="btn btn-sm btn-outline" id="btn-export-stock" type="button">${svg("download", 15)} Descargar Excel</button>
         </div>
+        <div class="kpi-strip" id="stock-kpis"></div>
         <div class="search-bar">
           <span class="search-icon">${svg("search", 16)}</span>
           <input id="inp-search" type="text" placeholder="Buscar producto o SKU..." value="${esc(S.search)}">
@@ -1402,6 +1598,21 @@
       });
     }
 
+    function updatePartialHint(id, expQty) {
+      const hintEl = document.querySelector(`[data-partial-hint="${id}"]`);
+      const qtyInput = document.querySelector(`input[data-qty="${id}"]`);
+      if (!hintEl || !qtyInput) return;
+      const realQty = Number(qtyInput.value);
+      if (realQty > 0 && realQty < expQty) {
+        const remaining = expQty - realQty;
+        hintEl.style.display = 'block';
+        hintEl.textContent = `Llegada parcial: quedan ${remaining} por recibir respecto a la OC (${expQty}).`;
+      } else {
+        hintEl.style.display = 'none';
+        hintEl.textContent = '';
+      }
+    }
+
     function renderArrive(el) {
       el.innerHTML = `
         <div class="page-header">
@@ -1413,7 +1624,8 @@
               <p>No hay compras pendientes por recibir.</p>
             </div>
           ` : S.pendingMovements.map(m => {
-            const expQty = m.expected_qty ?? m.quantity;
+            const expQty = Number(m.expected_qty ?? m.quantity ?? 0);
+            const unit = m.products?.unit || 'unid.';
             return `
             <div class="card">
               <div style="display:flex;justify-content:space-between;align-items:start;gap:10px;margin-bottom:12px">
@@ -1423,12 +1635,13 @@
                   ${m.provider_name ? `<p>Proveedor: <strong>${esc(m.provider_name)}</strong> ${m.oc_ref ? '• OC: <span class="mono">' + esc(m.oc_ref) + '</span>' : ''}</p>` : (m.oc_ref ? `<p>OC: <span class="mono">${esc(m.oc_ref)}</span></p>` : '')}
                   ${m.note ? `<p>Nota: ${esc(m.note)}</p>` : ''}
                 </div>
-                <span class="badge badge-yellow">Cant. OC: ${expQty}</span>
+                <span class="badge badge-yellow">Cant. OC: ${expQty} ${esc(unit)}</span>
               </div>
 
               <div class="form-group">
                 <label>Cantidad real recibida *</label>
-                <input type="number" min="1" step="any" data-qty="${esc(m.id)}" value="${esc(expQty)}">
+                <input type="number" min="1" step="any" data-qty="${esc(m.id)}" data-exp-input="${esc(expQty)}" value="${esc(expQty)}">
+                <div class="partial-hint" data-partial-hint="${esc(m.id)}" style="display:none"></div>
               </div>
 
               <div class="form-group">
@@ -1455,7 +1668,15 @@
         </div>
       `;
 
-      document.getElementById('pending-list').addEventListener('click', async e => {
+      const pendingList = document.getElementById('pending-list');
+
+      pendingList.addEventListener('input', e => {
+        const qtyInp = e.target.closest('input[data-qty]');
+        if (!qtyInp) return;
+        updatePartialHint(qtyInp.dataset.qty, Number(qtyInp.dataset.expInput));
+      });
+
+      pendingList.addEventListener('click', async e => {
         const cancelBtn = e.target.closest('button[data-cancel]');
         if (cancelBtn) {
           const id = cancelBtn.dataset.cancel;
@@ -1480,13 +1701,20 @@
           const real_qty = Number(document.querySelector(`input[data-qty="${id}"]`).value);
           const invInput = document.querySelector(`input[data-inv="${id}"]`);
           const invoice_ref = invInput.value.trim();
-          const note = document.querySelector(`input[data-obs="${id}"]`).value.trim() || null;
+          let note = document.querySelector(`input[data-obs="${id}"]`).value.trim() || null;
           const fileInput = document.querySelector(`input[data-file="${id}"]`);
 
           if (!real_qty || real_qty <= 0) return setMsg("Ingresa una cantidad válida.", "err");
           if (!invoice_ref) {
             invInput.focus();
             return setMsg("Debes ingresar el N° de Factura o Guía de Despacho para confirmar la llegada.", "err");
+          }
+
+          if (real_qty < expQty) {
+            const saldo = expQty - real_qty;
+            const tag = `[Saldo pendiente: ${saldo}]`;
+            if (!note) note = tag;
+            else if (!note.toLowerCase().includes('saldo pendiente')) note = `${note} ${tag}`;
           }
 
           confirmBtn.disabled = true; confirmBtn.textContent = "Guardando…";
@@ -1519,7 +1747,12 @@
           }
           await loadAll();
           renderBody();
-          setMsg("Llegada confirmada y stock actualizado.", "ok");
+          setMsg(
+            real_qty < expQty
+              ? `Llegada parcial confirmada. Quedan ${expQty - real_qty} pendientes respecto a la OC.`
+              : "Llegada confirmada y stock actualizado.",
+            "ok"
+          );
         }
       });
     }
@@ -1845,7 +2078,6 @@
         setMsg("Bodega / destino agregada.", "ok");
       });
 
-      // Acciones en Productos (editar / guardar / eliminar)
       document.getElementById('cat-products').addEventListener('click', async e => {
         const editBtn = e.target.closest('button[data-edit-prod]');
         if (editBtn) {
@@ -1919,7 +2151,6 @@
         setMsg("Producto eliminado.", "ok");
       });
 
-      // Acciones en Proveedores (editar / guardar / eliminar)
       document.getElementById('cat-providers').addEventListener('click', async e => {
         const editBtn = e.target.closest('button[data-edit-prov]');
         if (editBtn) {
@@ -1973,7 +2204,6 @@
         setMsg("Proveedor eliminado.", "ok");
       });
 
-      // Acciones en Bodegas / Destinos (editar / guardar / eliminar)
       document.getElementById('cat-locations').addEventListener('click', async e => {
         const editBtn = e.target.closest('button[data-edit-loc]');
         if (editBtn) {
@@ -2041,11 +2271,19 @@
       });
     }
 
+    function getProviderFilterOptions() {
+      const set = new Set();
+      S.providers.forEach(pr => { if (pr.name) set.add(pr.name); });
+      S.movements.forEach(m => { if (m.provider_name) set.add(m.provider_name); });
+      return Array.from(set).sort((a, b) => a.localeCompare(b, 'es'));
+    }
+
     function getFilteredHistoryMovements() {
       const q = norm(S.historySearch);
       return S.movements.filter(m => {
         if (S.historyStatus !== 'all' && m.status !== S.historyStatus) return false;
         if (S.historyLoc && m.location_id !== S.historyLoc) return false;
+        if (S.historyProv && norm(m.provider_name) !== norm(S.historyProv)) return false;
         if (!q) return true;
         const haystack = [
           m.products?.name,
@@ -2060,10 +2298,56 @@
       });
     }
 
+    function renderHistorySummary(filtered) {
+      const kpiEl = document.getElementById('history-kpis');
+      if (!kpiEl) return;
+      const pendingCount = filtered.filter(m => m.status === 'pending').length;
+      const receivedCount = filtered.filter(m => m.status === 'received').length;
+      const diffCount = filtered.filter(m => {
+        if (m.status !== 'received') return false;
+        const cantOc = Number(m.expected_qty ?? m.quantity ?? 0);
+        const cantRec = Number(m.quantity ?? 0);
+        return cantRec !== cantOc;
+      }).length;
+
+      kpiEl.innerHTML = `
+        <div class="kpi-box kpi-warn">
+          <span class="kpi-val">${pendingCount}</span>
+          <span class="kpi-lbl">En tránsito</span>
+        </div>
+        <div class="kpi-box kpi-good">
+          <span class="kpi-val">${receivedCount}</span>
+          <span class="kpi-lbl">Recibidos</span>
+        </div>
+        <div class="kpi-box kpi-bad">
+          <span class="kpi-val">${diffCount}</span>
+          <span class="kpi-lbl">Discrepancias</span>
+        </div>
+      `;
+    }
+
+    function buildMovementCopyText(m) {
+      const statusLabel = m.status === 'cancelled' ? 'Cancelado' : (m.status === 'pending' ? 'En tránsito' : 'Recibido');
+      const cantOc = Number(m.expected_qty ?? m.quantity ?? 0);
+      const cantRec = m.status === 'received' ? Number(m.quantity ?? 0) : 0;
+      const lines = [
+        `Producto: ${m.products?.name || 'Producto'}`,
+        `Estado: ${statusLabel}`,
+        `Cant. OC: ${cantOc} | Recibido: ${cantRec}`
+      ];
+      if (m.locations?.name) lines.push(`Destino: ${m.locations.name}`);
+      if (m.provider_name) lines.push(`Proveedor: ${m.provider_name}`);
+      if (m.oc_ref) lines.push(`OC: ${m.oc_ref}`);
+      if (m.invoice_ref) lines.push(`Fact/Guía: ${m.invoice_ref}`);
+      if (m.note) lines.push(`Nota: ${m.note}`);
+      return lines.join('\n');
+    }
+
     function renderHistoryListOnly() {
       const box = document.getElementById('history-list');
       if (!box) return;
       const filtered = getFilteredHistoryMovements();
+      renderHistorySummary(filtered);
 
       if (filtered.length === 0) {
         box.innerHTML = `<div class="empty-state"><p>No hay movimientos que coincidan con el filtro.</p></div>`;
@@ -2086,7 +2370,10 @@
               <p>${esc(m.locations?.name || '')} • ${formatDate(m.created_at)} ${m.provider_name ? '• Prov: ' + esc(m.provider_name) : ''}</p>
               ${m.oc_ref || m.invoice_ref ? `<p>${m.oc_ref ? 'OC: <span class="mono">' + esc(m.oc_ref) + '</span> ' : ''}${m.invoice_ref ? '• Fact/Guía: <span class="mono">' + esc(m.invoice_ref) + '</span>' : ''}</p>` : ''}
               ${m.note ? `<p>${esc(m.note)}</p>` : ''}
-              ${m.invoice_url ? `<a class="link" href="${esc(m.invoice_url)}" target="_blank">Ver factura adjunta</a>` : ''}
+              <div class="hist-footer-actions">
+                <button class="btn btn-xs btn-outline" type="button" data-copy-mov="${esc(m.id)}">Copiar detalle</button>
+                ${m.invoice_url ? `<button class="btn btn-xs btn-outline" type="button" data-view-receipt="${esc(m.id)}">Ver comprobante en grande</button>` : ''}
+              </div>
             </div>
             <div class="hist-badges">
               <span class="badge ${badgeClass}">${statusLabel}</span>
@@ -2098,11 +2385,14 @@
     }
 
     function renderHistory(el) {
+      const provOptions = getProviderFilterOptions();
+
       el.innerHTML = `
         <div class="page-header">
           <h2>Historial de Movimientos</h2>
           <button class="btn btn-sm btn-outline" id="btn-export-history" type="button">${svg("download", 15)} Descargar Excel</button>
         </div>
+        <div class="kpi-strip" id="history-kpis"></div>
         <div class="search-bar">
           <span class="search-icon">${svg("search", 16)}</span>
           <input id="hist-search" type="text" placeholder="Buscar producto, proveedor, N° OC o factura..." value="${esc(S.historySearch)}">
@@ -2117,6 +2407,12 @@
           <select id="hist-loc">
             <option value="">Todas las bodegas / destinos</option>
             ${S.locations.map(l => `<option value="${esc(l.id)}" ${S.historyLoc === l.id ? 'selected' : ''}>${esc(l.name)}</option>`).join('')}
+          </select>
+        </div>
+        <div class="form-group" style="margin-bottom:14px">
+          <select id="hist-prov">
+            <option value="">Todos los proveedores</option>
+            ${provOptions.map(pr => `<option value="${esc(pr)}" ${norm(S.historyProv) === norm(pr) ? 'selected' : ''}>${esc(pr)}</option>`).join('')}
           </select>
         </div>
         <div id="history-list"></div>
@@ -2137,6 +2433,28 @@
       document.getElementById('hist-loc').addEventListener('change', e => {
         S.historyLoc = e.target.value;
         renderHistoryListOnly();
+      });
+
+      document.getElementById('hist-prov').addEventListener('change', e => {
+        S.historyProv = e.target.value;
+        renderHistoryListOnly();
+      });
+
+      document.getElementById('history-list').addEventListener('click', e => {
+        const copyBtn = e.target.closest('button[data-copy-mov]');
+        if (copyBtn) {
+          const mov = S.movements.find(x => String(x.id) === String(copyBtn.dataset.copyMov));
+          if (mov) copyTextToClipboard(buildMovementCopyText(mov), "Detalle del movimiento copiado.");
+          return;
+        }
+
+        const viewBtn = e.target.closest('button[data-view-receipt]');
+        if (viewBtn) {
+          const mov = S.movements.find(x => String(x.id) === String(viewBtn.dataset.viewReceipt));
+          if (mov && mov.invoice_url) {
+            openReceiptModal(mov.invoice_url, mov.invoice_ref || mov.products?.name || 'Comprobante');
+          }
+        }
       });
 
       document.getElementById('btn-export-history').addEventListener('click', () => {
