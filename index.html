@@ -462,6 +462,19 @@
     .badge-red { background: var(--bad-soft); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.32); }
     .badge-yellow { background: var(--warn-soft); color: var(--accent-bright); border: 1px solid rgba(245, 158, 11, 0.35); }
 
+    .hist-badges {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+
+    .item-discrepancy {
+      border-left: 3.5px solid var(--bad) !important;
+      background: linear-gradient(90deg, rgba(239, 68, 68, 0.07) 0%, var(--surface) 28%);
+    }
+
     /* Forms & Combobox */
     .form-group { margin-bottom: 14px; position: relative; }
     .form-group label { display: block; font-size: 12.5px; font-weight: 500; color: var(--text-secondary); margin-bottom: 6px; }
@@ -684,6 +697,14 @@
       };
       return icons[icon] || icons.stock;
     };
+
+    const UNIT_OPTIONS = ['unid.', 'bidón', 'caja', 'par', 'rollo', 'lt', 'kg'];
+
+    function renderUnitOptions(selectedUnit) {
+      const current = selectedUnit || 'unid.';
+      const base = UNIT_OPTIONS.includes(current) ? UNIT_OPTIONS : [current, ...UNIT_OPTIONS];
+      return base.map(u => `<option value="${esc(u)}" ${u === current ? 'selected' : ''}>${esc(u)}</option>`).join('');
+    }
 
     // ============ ESTADO ============
     let S = {
@@ -1568,9 +1589,13 @@
                         <input type="text" data-ep-sku="${esc(p.id)}" value="${esc(p.sku || '')}">
                       </div>
                       <div class="form-group" style="margin-bottom:10px">
-                        <label>Stock mínimo</label>
-                        <input type="number" min="0" data-ep-min="${esc(p.id)}" value="${esc(p.min_stock || 0)}">
+                        <label>Unidad de medida</label>
+                        <select data-ep-unit="${esc(p.id)}">${renderUnitOptions(p.unit)}</select>
                       </div>
+                    </div>
+                    <div class="form-group" style="margin-bottom:10px">
+                      <label>Stock mínimo</label>
+                      <input type="number" min="0" data-ep-min="${esc(p.id)}" value="${esc(p.min_stock || 0)}">
                     </div>
                     <div class="item-actions" style="justify-content:flex-end">
                       <button class="btn btn-xs" type="button" data-save-prod="${esc(p.id)}">Guardar</button>
@@ -1583,7 +1608,7 @@
                 <div class="list-item">
                   <div class="info">
                     <h4>${esc(p.name)}</h4>
-                    <p>SKU: <span class="mono">${esc(p.sku || 'Sin SKU')}</span> • Mínimo: <span class="mono">${p.min_stock || 0}</span> • Stock: <span class="mono">${calcProductStock(p.id)}</span></p>
+                    <p>SKU: <span class="mono">${esc(p.sku || 'Sin SKU')}</span> • Unidad: <span class="mono">${esc(p.unit || 'unid.')}</span> • Mínimo: <span class="mono">${p.min_stock || 0}</span> • Stock: <span class="mono">${calcProductStock(p.id)}</span></p>
                   </div>
                   <div class="item-actions">
                     <button class="btn btn-xs btn-outline" type="button" data-edit-prod="${esc(p.id)}">${svg("edit", 14)} Editar</button>
@@ -1670,9 +1695,15 @@
               <label>Nombre del producto</label>
               <input id="np-name" type="text" required placeholder="Ej: Guantes Nitrilo Talla L">
             </div>
-            <div class="form-group">
-              <label>SKU o Código de Barras (opcional)</label>
-              <input id="np-sku" type="text" placeholder="Ej: 780123456789">
+            <div class="edit-grid-2">
+              <div class="form-group">
+                <label>SKU o Código de Barras (opcional)</label>
+                <input id="np-sku" type="text" placeholder="Ej: 780123456789">
+              </div>
+              <div class="form-group">
+                <label>Unidad de medida</label>
+                <select id="np-unit">${renderUnitOptions('unid.')}</select>
+              </div>
             </div>
             <div class="form-group">
               <label>Stock mínimo de alerta</label>
@@ -1761,6 +1792,7 @@
         e.preventDefault();
         const name = document.getElementById('np-name').value.trim().replace(/\s+/g, ' ');
         const sku = document.getElementById('np-sku').value.trim() || null;
+        const unit = document.getElementById('np-unit').value || 'unid.';
         const min_stock = Number(document.getElementById('np-min').value || 0);
 
         const dupName = S.products.find(p => norm(p.name) === norm(name));
@@ -1774,7 +1806,7 @@
           }
         }
 
-        const { error } = await sb.from('products').insert({ name, sku, min_stock });
+        const { error } = await sb.from('products').insert({ name, sku, unit, min_stock });
         if (error) return setMsg("Error: " + error.message, "err");
         await loadAll();
         renderBody();
@@ -1834,6 +1866,7 @@
           const id = saveBtn.dataset.saveProd;
           const name = document.querySelector(`input[data-ep-name="${id}"]`).value.trim().replace(/\s+/g, ' ');
           const sku = document.querySelector(`input[data-ep-sku="${id}"]`).value.trim() || null;
+          const unit = document.querySelector(`select[data-ep-unit="${id}"]`).value || 'unid.';
           const min_stock = Math.max(0, Number(document.querySelector(`input[data-ep-min="${id}"]`).value || 0));
 
           if (!name) return setMsg("El nombre del producto no puede ir vacío.", "err");
@@ -1845,7 +1878,7 @@
           }
 
           saveBtn.disabled = true;
-          const { error } = await sb.from('products').update({ name, sku, min_stock }).eq('id', id);
+          const { error } = await sb.from('products').update({ name, sku, unit, min_stock }).eq('id', id);
           if (error) {
             saveBtn.disabled = false;
             return setMsg("Error al actualizar producto: " + error.message, "err");
@@ -2040,17 +2073,25 @@
       box.innerHTML = filtered.map(m => {
         const badgeClass = m.status === 'cancelled' ? 'badge-red' : (m.status === 'pending' ? 'badge-yellow' : 'badge-green');
         const statusLabel = m.status === 'cancelled' ? 'Cancelado' : (m.status === 'pending' ? 'En tránsito' : 'Recibido');
-        const cantOc = m.expected_qty ?? m.quantity;
+        const cantOc = Number(m.expected_qty ?? m.quantity ?? 0);
+        const cantRec = m.status === 'received' ? Number(m.quantity ?? 0) : 0;
+        const hasDiscrepancy = m.status === 'received' && cantRec !== cantOc;
+        const diff = cantRec - cantOc;
+        const diffText = diff > 0 ? `Dif: +${diff}` : `Dif: ${diff}`;
+
         return `
-          <div class="list-item">
+          <div class="list-item ${hasDiscrepancy ? 'item-discrepancy' : ''}">
             <div class="info">
-              <h4>${esc(m.products?.name || 'Producto')} <span class="mono" style="font-size:12px;font-weight:500;color:var(--muted)">(OC: ${cantOc} / Rec: ${m.status === 'received' ? m.quantity : 0})</span></h4>
+              <h4>${esc(m.products?.name || 'Producto')} <span class="mono" style="font-size:12px;font-weight:500;color:var(--muted)">(OC: ${cantOc} / Rec: ${cantRec})</span></h4>
               <p>${esc(m.locations?.name || '')} • ${formatDate(m.created_at)} ${m.provider_name ? '• Prov: ' + esc(m.provider_name) : ''}</p>
               ${m.oc_ref || m.invoice_ref ? `<p>${m.oc_ref ? 'OC: <span class="mono">' + esc(m.oc_ref) + '</span> ' : ''}${m.invoice_ref ? '• Fact/Guía: <span class="mono">' + esc(m.invoice_ref) + '</span>' : ''}</p>` : ''}
               ${m.note ? `<p>${esc(m.note)}</p>` : ''}
               ${m.invoice_url ? `<a class="link" href="${esc(m.invoice_url)}" target="_blank">Ver factura adjunta</a>` : ''}
             </div>
-            <span class="badge ${badgeClass}">${statusLabel}</span>
+            <div class="hist-badges">
+              <span class="badge ${badgeClass}">${statusLabel}</span>
+              ${hasDiscrepancy ? `<span class="badge badge-red">${esc(diffText)}</span>` : ''}
+            </div>
           </div>
         `;
       }).join('');
