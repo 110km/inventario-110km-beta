@@ -286,7 +286,7 @@
     }
     .combo-list {
       background: var(--surface2);
-      border: 1px solid var(--border);
+      border: 1px solid var(--accent);
       border-radius: 8px;
       margin-top: 4px;
       max-height: 180px;
@@ -299,9 +299,16 @@
       font-size: 13px;
       cursor: pointer;
       border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
     }
     .combo-option:last-child { border-bottom: none; }
-    .combo-option:hover { background: var(--accent); color: #fff; }
+    .combo-option:hover, .combo-option.active { background: var(--accent); color: #fff; }
+    .combo-hint {
+      font-size: 11px;
+      opacity: 0.85;
+    }
     .filter-row {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -889,40 +896,84 @@
       });
     }
 
-    function attachComboSearch(inputEl, listEl, getItems, onSelect) {
-      function renderOptions(term) {
-        const q = norm(term);
-        const matches = getItems().filter(item => !q || norm(item.searchText).includes(q));
+    function attachAutocomplete(inputEl, listEl, getItems, onSelect) {
+      let activeIdx = 0;
+
+      function applyChoice(chosen) {
+        if (!chosen) return;
+        inputEl.value = chosen.value;
+        onSelect(chosen);
+        listEl.classList.remove('open');
+      }
+
+      function renderOptions(term, autoInline = false) {
+        const q = norm(term).trim();
+        const items = getItems();
+        const matches = items.filter(item => !q || norm(item.searchText).includes(q));
+        activeIdx = 0;
+        listEl._matches = matches;
+
         if (matches.length === 0) {
           listEl.innerHTML = `<div class="combo-option" style="color:var(--muted);cursor:default">Sin coincidencias</div>`;
         } else {
           listEl.innerHTML = matches.map((item, idx) => `
-            <div class="combo-option" data-idx="${idx}">${item.html}</div>
+            <div class="combo-option ${idx === 0 ? 'active' : ''}" data-idx="${idx}">
+              <span>${item.html}</span>
+              ${idx === 0 ? '<span class="combo-hint">Enter / Clic</span>' : ''}
+            </div>
           `).join('');
-          listEl._matches = matches;
+
+          if (autoInline && q.length >= 2) {
+            const firstMatch = matches[0];
+            if (norm(firstMatch.value).startsWith(q) && firstMatch.value.length > term.length) {
+              inputEl.value = firstMatch.value;
+              inputEl.setSelectionRange(term.length, firstMatch.value.length);
+              onSelect(firstMatch);
+            }
+          }
         }
         listEl.classList.add('open');
       }
 
-      inputEl.addEventListener('focus', () => renderOptions(inputEl.value));
-      inputEl.addEventListener('input', () => {
+      inputEl.addEventListener('focus', () => renderOptions(inputEl.value, false));
+      inputEl.addEventListener('input', e => {
         onSelect(null);
-        renderOptions(inputEl.value);
+        const isTypingForward = e.inputType && e.inputType.startsWith('insert');
+        renderOptions(inputEl.value, isTypingForward);
       });
+
+      inputEl.addEventListener('keydown', e => {
+        const matches = listEl._matches || [];
+        if (!listEl.classList.contains('open') || matches.length === 0) return;
+
+        if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          activeIdx = (activeIdx + 1) % matches.length;
+          listEl.querySelectorAll('.combo-option').forEach((el, i) => el.classList.toggle('active', i === activeIdx));
+        } else if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          activeIdx = (activeIdx - 1 + matches.length) % matches.length;
+          listEl.querySelectorAll('.combo-option').forEach((el, i) => el.classList.toggle('active', i === activeIdx));
+        } else if (e.key === 'Enter' || e.key === 'Tab') {
+          if (matches[activeIdx]) {
+            if (e.key === 'Enter') e.preventDefault();
+            applyChoice(matches[activeIdx]);
+          }
+        } else if (e.key === 'Escape') {
+          listEl.classList.remove('open');
+        }
+      });
+
       listEl.addEventListener('click', e => {
         const opt = e.target.closest('.combo-option[data-idx]');
         if (!opt || !listEl._matches) return;
-        const chosen = listEl._matches[Number(opt.dataset.idx)];
-        if (chosen) {
-          inputEl.value = chosen.value;
-          onSelect(chosen);
-        }
-        listEl.classList.remove('open');
+        applyChoice(listEl._matches[Number(opt.dataset.idx)]);
       });
     }
 
     function renderBuy(el) {
       let selectedProdId = '';
+      let selectedProvName = '';
       let selectedLocId = '';
 
       el.innerHTML = `
@@ -930,27 +981,27 @@
         <div class="card">
           <form id="f-buy">
             <div class="form-group">
-              <label>Producto (escribe para buscar y selecciona)</label>
-              <input id="buy-prod-text" type="text" autocomplete="off" required placeholder="Escribe nombre o SKU del producto...">
+              <label>Producto *</label>
+              <input id="buy-prod-text" type="text" autocomplete="off" required placeholder="Empieza a escribir para autocompletar...">
               <div id="buy-prod-list" class="combo-list"></div>
             </div>
             <div class="form-group">
-              <label>Proveedor (escribe o elige de la lista)</label>
-              <input id="buy-prov-text" type="text" autocomplete="off" placeholder="Escribe o selecciona proveedor...">
+              <label>Proveedor *</label>
+              <input id="buy-prov-text" type="text" autocomplete="off" required placeholder="Empieza a escribir proveedor...">
               <div id="buy-prov-list" class="combo-list"></div>
             </div>
             <div class="form-group">
-              <label>Bodega / Destino (escribe o elige de la lista)</label>
-              <input id="buy-loc-text" type="text" autocomplete="off" required placeholder="Escribe o selecciona bodega...">
+              <label>Bodega / Destino *</label>
+              <input id="buy-loc-text" type="text" autocomplete="off" required placeholder="Empieza a escribir bodega...">
               <div id="buy-loc-list" class="combo-list"></div>
             </div>
             <div class="form-group">
-              <label>Cantidad comprada / pedida (Cant. OC)</label>
+              <label>Cantidad comprada / pedida (Cant. OC) *</label>
               <input id="buy-qty" type="number" min="1" step="any" required placeholder="Ej: 50">
             </div>
             <div class="form-group">
-              <label>N° Orden de Compra / OC (opcional)</label>
-              <input id="buy-oc" type="text" placeholder="Ej: OC-1024">
+              <label>N° Orden de Compra / OC *</label>
+              <input id="buy-oc" type="text" required placeholder="Ej: OC-1024">
             </div>
             <div class="form-group">
               <label>Observación / Justificación (opcional)</label>
@@ -963,12 +1014,12 @@
 
       const prodInput = document.getElementById('buy-prod-text');
       const prodList = document.getElementById('buy-prod-list');
-      attachComboSearch(
+      attachAutocomplete(
         prodInput,
         prodList,
         () => S.products.map(p => ({
           id: p.id,
-          value: `${p.name}${p.sku ? ' (' + p.sku + ')' : ''}`,
+          value: p.name,
           searchText: `${p.name} ${p.sku || ''}`,
           html: `${esc(p.name)} ${p.sku ? '<span style="opacity:.7">(' + esc(p.sku) + ')</span>' : ''}`
         })),
@@ -977,7 +1028,7 @@
 
       const provInput = document.getElementById('buy-prov-text');
       const provList = document.getElementById('buy-prov-list');
-      attachComboSearch(
+      attachAutocomplete(
         provInput,
         provList,
         () => S.providers.map(pr => ({
@@ -986,12 +1037,12 @@
           searchText: pr.name,
           html: esc(pr.name)
         })),
-        () => {}
+        item => { selectedProvName = item ? item.value : ''; }
       );
 
       const locInput = document.getElementById('buy-loc-text');
       const locList = document.getElementById('buy-loc-list');
-      attachComboSearch(
+      attachAutocomplete(
         locInput,
         locList,
         () => S.locations.map(l => ({
@@ -1013,12 +1064,21 @@
 
       document.getElementById('f-buy').addEventListener('submit', async e => {
         e.preventDefault();
+
         if (!selectedProdId) {
-          const exactP = S.products.find(p => norm(`${p.name}${p.sku ? ' (' + p.sku + ')' : ''}`) === norm(prodInput.value) || norm(p.name) === norm(prodInput.value));
+          const exactP = S.products.find(p => norm(p.name) === norm(prodInput.value));
           if (exactP) selectedProdId = exactP.id;
         }
         if (!selectedProdId) {
           return setMsg("Selecciona un producto válido de la lista.", "err");
+        }
+
+        if (!selectedProvName) {
+          const exactPr = S.providers.find(pr => norm(pr.name) === norm(provInput.value));
+          if (exactPr) selectedProvName = exactPr.name;
+        }
+        if (!selectedProvName) {
+          return setMsg("Debes seleccionar un proveedor válido de la lista (o agregarlo primero en Catálogo).", "err");
         }
 
         if (!selectedLocId) {
@@ -1029,12 +1089,15 @@
           return setMsg("Selecciona una bodega / destino válida de la lista.", "err");
         }
 
+        const ocRef = document.getElementById('buy-oc').value.trim();
+        if (!ocRef) {
+          return setMsg("Debes ingresar el N° de Orden de Compra (OC).", "err");
+        }
+
         const btn = e.target.querySelector('button[type=submit]');
         btn.disabled = true; setMsg("Registrando compra…", "info");
 
         const qty = Number(document.getElementById('buy-qty').value);
-        const provName = provInput.value.trim() || null;
-        const ocRef = document.getElementById('buy-oc').value.trim() || null;
         const noteText = document.getElementById('buy-note').value.trim() || null;
 
         const payload = {
@@ -1044,7 +1107,7 @@
           status: 'pending',
           quantity: qty,
           expected_qty: qty,
-          provider_name: provName,
+          provider_name: selectedProvName,
           oc_ref: ocRef,
           note: noteText,
           created_by: S.email
@@ -1056,6 +1119,7 @@
         if (error) return setMsg("Error al guardar: " + error.message, "err");
         await loadAll();
         selectedProdId = '';
+        selectedProvName = '';
         selectedLocId = '';
         e.target.reset();
         setMsg("Compra registrada. Quedó pendiente en 'Confirmar Llegada'.", "ok");
@@ -1360,8 +1424,21 @@
 
         const { error } = await sb.from('products').delete().eq('id', id);
         if (error) {
+          if (error.message && error.message.includes('foreign key')) {
+            if (confirm("Este producto tiene movimientos registrados. ¿Quieres borrar también sus movimientos y eliminar el producto definitivamente?")) {
+              await sb.from('movements').delete().eq('product_id', id);
+              const retry = await sb.from('products').delete().eq('id', id);
+              if (retry.error) {
+                btn.disabled = false;
+                return setMsg("Error al eliminar: " + retry.error.message, "err");
+              }
+              await loadAll();
+              renderBody();
+              return setMsg("Producto y sus movimientos asociados eliminados.", "ok");
+            }
+          }
           btn.disabled = false;
-          return setMsg("No se pudo eliminar el producto (puede tener movimientos asociados): " + error.message, "err");
+          return setMsg("No se pudo eliminar el producto: " + error.message, "err");
         }
         await loadAll();
         renderBody();
@@ -1394,8 +1471,21 @@
 
         const { error } = await sb.from('locations').delete().eq('id', id);
         if (error) {
+          if (error.message && error.message.includes('foreign key')) {
+            if (confirm("Esta bodega tiene movimientos registrados. ¿Quieres borrar también sus movimientos y eliminar la bodega definitivamente?")) {
+              await sb.from('movements').delete().eq('location_id', id);
+              const retry = await sb.from('locations').delete().eq('id', id);
+              if (retry.error) {
+                btn.disabled = false;
+                return setMsg("Error al eliminar: " + retry.error.message, "err");
+              }
+              await loadAll();
+              renderBody();
+              return setMsg("Bodega y sus movimientos asociados eliminados.", "ok");
+            }
+          }
           btn.disabled = false;
-          return setMsg("No se pudo eliminar la bodega (puede tener movimientos asociados): " + error.message, "err");
+          return setMsg("No se pudo eliminar la bodega: " + error.message, "err");
         }
         await loadAll();
         renderBody();
