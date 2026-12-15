@@ -191,7 +191,7 @@
 
     .link:hover { text-decoration: underline; }
 
-    /* Top bar (estilo izquierda con tono ámbar cálido) */
+    /* Top bar */
     .app-header {
       background: linear-gradient(180deg, rgba(28, 19, 12, 0.95), rgba(17, 12, 8, 0.95));
       backdrop-filter: blur(12px);
@@ -302,7 +302,7 @@
       background: rgba(255, 255, 255, 0.08);
     }
 
-    /* Distribución de la izquierda: 2x2 + barra inferior ancha */
+    /* Home 2x2 + barra inferior ancha */
     .home-grid-2x2 {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -670,6 +670,7 @@
       search: '',
       stockSort: 'low',
       catalogSearch: '',
+      catalogType: 'all', // 'all' | 'products' | 'providers' | 'locations'
       catalogSort: 'az',
       selectedLocation: '',
       lowStockProducts: [],
@@ -1466,21 +1467,34 @@
 
     function renderCatalogListsOnly() {
       const q = norm(S.catalogSearch);
+      const t = S.catalogType || 'all';
       const sortFn = (a, b) => S.catalogSort === 'za'
         ? b.name.localeCompare(a.name, 'es')
         : a.name.localeCompare(b.name, 'es');
 
-      const prods = S.products
-        .filter(p => !q || norm(p.name).includes(q) || norm(p.sku).includes(q))
-        .sort(sortFn);
+      const showProds = t === 'all' || t === 'products';
+      const showProvs = t === 'all' || t === 'providers';
+      const showLocs = t === 'all' || t === 'locations';
 
-      const provs = S.providers
-        .filter(pr => !q || norm(pr.name).includes(q))
-        .sort(sortFn);
+      const prods = showProds
+        ? S.products.filter(p => !q || norm(p.name).includes(q) || norm(p.sku).includes(q)).sort(sortFn)
+        : [];
 
-      const locs = S.locations
-        .filter(l => !q || norm(l.name).includes(q))
-        .sort(sortFn);
+      const provs = showProvs
+        ? S.providers.filter(pr => !q || norm(pr.name).includes(q)).sort(sortFn)
+        : [];
+
+      const locs = showLocs
+        ? S.locations.filter(l => !q || norm(l.name).includes(q)).sort(sortFn)
+        : [];
+
+      const secProds = document.getElementById('sec-prods');
+      const secProvs = document.getElementById('sec-provs');
+      const secLocs = document.getElementById('sec-locs');
+
+      if (secProds) secProds.style.display = showProds ? '' : 'none';
+      if (secProvs) secProvs.style.display = showProvs ? '' : 'none';
+      if (secLocs) secLocs.style.display = showLocs ? '' : 'none';
 
       const prodCount = document.getElementById('cnt-prods');
       if (prodCount) prodCount.textContent = prods.length;
@@ -1490,7 +1504,7 @@
       if (locCount) locCount.textContent = locs.length;
 
       const prodBox = document.getElementById('cat-products');
-      if (prodBox) {
+      if (prodBox && showProds) {
         prodBox.innerHTML = prods.length === 0
           ? `<p class="muted sm">No hay productos que coincidan.</p>`
           : prods.map(p => `
@@ -1505,7 +1519,7 @@
       }
 
       const provBox = document.getElementById('cat-providers');
-      if (provBox) {
+      if (provBox && showProvs) {
         provBox.innerHTML = provs.length === 0
           ? `<p class="muted sm">No hay proveedores que coincidan.</p>`
           : provs.map(pr => `
@@ -1517,7 +1531,7 @@
       }
 
       const locBox = document.getElementById('cat-locations');
-      if (locBox) {
+      if (locBox && showLocs) {
         locBox.innerHTML = locs.length === 0
           ? `<p class="muted sm">No hay bodegas que coincidan.</p>`
           : locs.map(l => `
@@ -1576,29 +1590,49 @@
           </form>
         </div>
 
-        <div class="section-title">Buscar y Ordenar Registros</div>
-        <div class="filter-row">
+        <div class="section-title">Buscar, Filtrar y Ordenar Registros</div>
+        <div class="search-bar">
+          <span class="search-icon">${svg("search", 16)}</span>
           <input id="cat-search" type="text" placeholder="Buscar por nombre o SKU..." value="${esc(S.catalogSearch)}">
+        </div>
+        <div class="filter-row">
+          <select id="cat-type">
+            <option value="all" ${S.catalogType === 'all' ? 'selected' : ''}>Mostrar: Todos</option>
+            <option value="products" ${S.catalogType === 'products' ? 'selected' : ''}>Solo productos</option>
+            <option value="locations" ${S.catalogType === 'locations' ? 'selected' : ''}>Solo bodegas</option>
+            <option value="providers" ${S.catalogType === 'providers' ? 'selected' : ''}>Solo proveedores</option>
+          </select>
           <select id="cat-sort">
             <option value="az" ${S.catalogSort === 'az' ? 'selected' : ''}>Ordenar: A - Z</option>
             <option value="za" ${S.catalogSort === 'za' ? 'selected' : ''}>Ordenar: Z - A</option>
           </select>
         </div>
 
-        <div class="section-title">Productos Registrados (<span id="cnt-prods">${S.products.length}</span>)</div>
-        <div id="cat-products"></div>
+        <div id="sec-prods">
+          <div class="section-title">Productos Registrados (<span id="cnt-prods">${S.products.length}</span>)</div>
+          <div id="cat-products"></div>
+        </div>
 
-        <div class="section-title">Proveedores (<span id="cnt-provs">${S.providers.length}</span>)</div>
-        <div id="cat-providers"></div>
+        <div id="sec-locs">
+          <div class="section-title">Bodegas / Destinos (<span id="cnt-locs">${S.locations.length}</span>)</div>
+          <div id="cat-locations"></div>
+        </div>
 
-        <div class="section-title">Bodegas / Destinos (<span id="cnt-locs">${S.locations.length}</span>)</div>
-        <div id="cat-locations"></div>
+        <div id="sec-provs">
+          <div class="section-title">Proveedores (<span id="cnt-provs">${S.providers.length}</span>)</div>
+          <div id="cat-providers"></div>
+        </div>
       `;
 
       renderCatalogListsOnly();
 
       document.getElementById('cat-search').addEventListener('input', e => {
         S.catalogSearch = e.target.value;
+        renderCatalogListsOnly();
+      });
+
+      document.getElementById('cat-type').addEventListener('change', e => {
+        S.catalogType = e.target.value;
         renderCatalogListsOnly();
       });
 
