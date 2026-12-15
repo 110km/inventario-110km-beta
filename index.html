@@ -112,7 +112,7 @@
     .btn:hover { background: var(--accent-hover); }
     .btn:disabled { opacity: 0.5; cursor: not-allowed; }
     .btn-sm { padding: 6px 12px; font-size: 13px; width: auto; }
-    .btn-xs { padding: 4px 8px; font-size: 12px; width: auto; }
+    .btn-xs { padding: 5px 10px; font-size: 12px; width: auto; }
     .btn-outline {
       background: transparent;
       border: 1px solid var(--border);
@@ -120,11 +120,11 @@
     }
     .btn-outline:hover { background: var(--surface2); }
     .btn-danger {
-      background: transparent;
+      background: rgba(239,68,68,0.12);
       border: 1px solid var(--bad);
       color: var(--bad);
     }
-    .btn-danger:hover { background: rgba(239,68,68,0.15); }
+    .btn-danger:hover { background: rgba(239,68,68,0.25); }
     .link {
       background: none;
       border: none;
@@ -259,6 +259,7 @@
     /* Forms */
     .form-group {
       margin-bottom: 12px;
+      position: relative;
     }
     .form-group label {
       display: block;
@@ -283,6 +284,24 @@
       resize: vertical;
       min-height: 60px;
     }
+    .combo-list {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-top: 4px;
+      max-height: 170px;
+      overflow-y: auto;
+      display: none;
+    }
+    .combo-list.open { display: block; }
+    .combo-option {
+      padding: 9px 12px;
+      font-size: 13px;
+      cursor: pointer;
+      border-bottom: 1px solid var(--border);
+    }
+    .combo-option:last-child { border-bottom: none; }
+    .combo-option:hover { background: var(--accent); color: #fff; }
     /* Stock alert */
     .stock-low {
       border-left: 3px solid var(--bad) !important;
@@ -477,26 +496,20 @@
     }
 
     async function loadAll() {
-      try {
-        const [prods, locs, movs, cats, provs] = await Promise.all([
-          sb.from('products').select('*').order('name'),
-          sb.from('locations').select('*').order('name'),
-          sb.from('movements').select('*, products(name, sku), locations(name)').order('created_at', { ascending: false }).limit(300),
-          sb.from('categories').select('*').order('name'),
-          sb.from('providers').select('*').order('name')
-        ]);
+      const [prods, locs, movs, provs] = await Promise.all([
+        sb.from('products').select('*').order('name'),
+        sb.from('locations').select('*').order('name'),
+        sb.from('movements').select('*, products(name, sku), locations(name)').order('created_at', { ascending: false }).limit(300),
+        sb.from('providers').select('*').order('name')
+      ]);
 
-        if (prods.data) S.products = prods.data;
-        if (locs.data) S.locations = locs.data;
-        if (movs.data) S.movements = movs.data;
-        if (cats.data) S.categories = cats.data;
-        if (provs.data) S.providers = provs.data;
+      if (prods.data) S.products = prods.data;
+      if (locs.data) S.locations = locs.data;
+      if (movs.data) S.movements = movs.data;
+      S.providers = provs.data || [];
 
-        S.lowStockProducts = S.products.filter(p => calcProductStock(p.id) <= (p.min_stock || 0));
-        S.pendingMovements = S.movements.filter(m => m.status === 'pending');
-      } catch (err) {
-        console.error('Error cargando datos:', err);
-      }
+      S.lowStockProducts = S.products.filter(p => calcProductStock(p.id) <= (p.min_stock || 0));
+      S.pendingMovements = S.movements.filter(m => m.status === 'pending');
     }
 
     function calcProductStock(productId) {
@@ -816,23 +829,23 @@
     }
 
     function renderBuy(el) {
+      let selectedProdId = '';
+
       el.innerHTML = `
         <h2 style="font-size:18px;margin-bottom:12px">Registrar Compra (En Tránsito)</h2>
         <div class="card">
           <form id="f-buy">
             <div class="form-group">
-              <label>Producto</label>
-              <select id="buy-prod" required>
-                <option value="">Selecciona un producto...</option>
-                ${S.products.map(p => `<option value="${esc(p.id)}">${esc(p.name)} ${p.sku ? '(' + esc(p.sku) + ')' : ''}</option>`).join('')}
-              </select>
+              <label>Producto (escribe para buscar y selecciona)</label>
+              <input id="buy-prod-text" type="text" autocomplete="off" required placeholder="Escribe nombre o SKU del producto...">
+              <div id="buy-prod-list" class="combo-list"></div>
             </div>
             <div class="form-group">
-              <label>Proveedor (opcional)</label>
-              <select id="buy-prov">
-                <option value="">Sin proveedor seleccionado...</option>
-                ${S.providers.map(pr => `<option value="${esc(pr.name)}">${esc(pr.name)}</option>`).join('')}
-              </select>
+              <label>Proveedor (opcional — escribe o elige)</label>
+              <input id="buy-prov" type="text" list="dl-provs" placeholder="Escribe o selecciona proveedor...">
+              <datalist id="dl-provs">
+                ${S.providers.map(pr => `<option value="${esc(pr.name)}"></option>`).join('')}
+              </datalist>
             </div>
             <div class="form-group">
               <label>Bodega / Destino</label>
@@ -858,8 +871,54 @@
         </div>
       `;
 
+      const prodInput = document.getElementById('buy-prod-text');
+      const prodList = document.getElementById('buy-prod-list');
+
+      function updateProdDropdown(term) {
+        const q = norm(term);
+        const matches = S.products.filter(p => !q || norm(p.name).includes(q) || norm(p.sku).includes(q));
+        if (matches.length === 0) {
+          prodList.innerHTML = `<div class="combo-option" style="color:var(--muted);cursor:default">Sin coincidencias</div>`;
+        } else {
+          prodList.innerHTML = matches.map(p => `
+            <div class="combo-option" data-pid="${esc(p.id)}" data-label="${esc(p.name)}${p.sku ? ' (' + esc(p.sku) + ')' : ''}">
+              ${esc(p.name)} ${p.sku ? '<span style="opacity:.7">(' + esc(p.sku) + ')</span>' : ''}
+            </div>
+          `).join('');
+        }
+        prodList.classList.add('open');
+      }
+
+      prodInput.addEventListener('focus', () => updateProdDropdown(prodInput.value));
+      prodInput.addEventListener('input', () => {
+        selectedProdId = '';
+        updateProdDropdown(prodInput.value);
+      });
+
+      prodList.addEventListener('click', e => {
+        const opt = e.target.closest('.combo-option[data-pid]');
+        if (!opt) return;
+        selectedProdId = opt.dataset.pid;
+        prodInput.value = opt.dataset.label;
+        prodList.classList.remove('open');
+      });
+
+      document.addEventListener('click', e => {
+        if (!e.target.closest('#buy-prod-text') && !e.target.closest('#buy-prod-list')) {
+          prodList.classList.remove('open');
+        }
+      });
+
       document.getElementById('f-buy').addEventListener('submit', async e => {
         e.preventDefault();
+        if (!selectedProdId) {
+          const exact = S.products.find(p => norm(`${p.name}${p.sku ? ' (' + p.sku + ')' : ''}`) === norm(prodInput.value) || norm(p.name) === norm(prodInput.value));
+          if (exact) selectedProdId = exact.id;
+        }
+        if (!selectedProdId) {
+          return setMsg("Selecciona un producto válido de la lista desplegable.", "err");
+        }
+
         const btn = e.target.querySelector('button[type=submit]');
         btn.disabled = true; setMsg("Registrando compra…", "info");
 
@@ -868,7 +927,7 @@
         const fullNote = [provName ? `Proveedor: ${provName}` : '', rawNote].filter(Boolean).join(' | ') || null;
 
         const payload = {
-          product_id: document.getElementById('buy-prod').value,
+          product_id: selectedProdId,
           location_id: document.getElementById('buy-loc').value,
           kind: 'in',
           status: 'pending',
@@ -883,6 +942,7 @@
 
         if (error) return setMsg("Error al guardar: " + error.message, "err");
         await loadAll();
+        selectedProdId = '';
         e.target.reset();
         setMsg("Compra registrada. Quedó pendiente en 'Confirmar Llegada'.", "ok");
       });
@@ -1055,12 +1115,15 @@
           `).join('')}
         </div>
 
-        <div class="section-title">Bodegas Activas (${S.locations.length})</div>
-        ${S.locations.map(l => `
-          <div class="list-item">
-            <div class="info"><h4>${esc(l.name)}</h4></div>
-          </div>
-        `).join('')}
+        <div class="section-title">Bodegas / Destinos (${S.locations.length})</div>
+        <div id="cat-locations">
+          ${S.locations.length === 0 ? `<p class="muted sm">No hay bodegas registradas.</p>` : S.locations.map(l => `
+            <div class="list-item">
+              <div class="info"><h4>${esc(l.name)}</h4></div>
+              <button class="btn btn-xs btn-danger" type="button" data-del-loc="${esc(l.id)}">${svg("trash", 14)} Eliminar</button>
+            </div>
+          `).join('')}
+        </div>
       `;
 
       document.getElementById('f-new-prod').addEventListener('submit', async e => {
@@ -1128,6 +1191,23 @@
         await loadAll();
         renderBody();
         setMsg("Proveedor eliminado.", "ok");
+      });
+
+      document.getElementById('cat-locations').addEventListener('click', async e => {
+        const btn = e.target.closest('button[data-del-loc]');
+        if (!btn) return;
+        const id = btn.dataset.delLoc;
+        if (!confirm("¿Seguro que quieres eliminar esta bodega?")) return;
+        btn.disabled = true;
+
+        const { error } = await sb.from('locations').delete().eq('id', id);
+        if (error) {
+          btn.disabled = false;
+          return setMsg("No se pudo eliminar la bodega (puede tener movimientos asociados): " + error.message, "err");
+        }
+        await loadAll();
+        renderBody();
+        setMsg("Bodega eliminada.", "ok");
       });
     }
 
