@@ -427,6 +427,27 @@
     .list-item .info h4 { font-size: 14.5px; font-weight: 700; margin-bottom: 4px; color: var(--text); }
     .list-item .info p { font-size: 12.5px; color: var(--muted); line-height: 1.4; word-break: break-word; }
 
+    .item-actions {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      flex-shrink: 0;
+    }
+
+    .edit-box {
+      background: var(--surface2);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      padding: 14px;
+      margin-bottom: 10px;
+    }
+
+    .edit-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
     .badge {
       padding: 4px 10px;
       border-radius: 99px;
@@ -617,7 +638,7 @@
     }
 
     @media (max-width: 520px) {
-      .home-grid-2x2, .filter-row { grid-template-columns: 1fr; }
+      .home-grid-2x2, .filter-row, .edit-grid-2 { grid-template-columns: 1fr; }
       .app-body { padding: 14px 12px 34px; }
       .action-row { flex-direction: column; }
     }
@@ -642,7 +663,7 @@
     });
     const $app = document.getElementById('app');
 
-    const norm = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    const norm = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
     const esc = s => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     const svg = (icon, size = 22) => {
       const icons = {
@@ -658,6 +679,7 @@
         logout: '<svg width="' + size + '" height="' + size + '" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>',
         download: '<svg width="' + size + '" height="' + size + '" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>',
         trash: '<svg width="' + size + '" height="' + size + '" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 011-1h4a1 1 0 011 1v2"/></svg>',
+        edit: '<svg width="' + size + '" height="' + size + '" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>',
         chevron: '<svg width="' + size + '" height="' + size + '" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>'
       };
       return icons[icon] || icons.stock;
@@ -677,6 +699,12 @@
       catalogSearch: '',
       catalogType: 'all', // 'all' | 'products' | 'providers' | 'locations'
       catalogSort: 'az',
+      editingProdId: null,
+      editingProvId: null,
+      editingLocId: null,
+      historySearch: '',
+      historyStatus: 'all', // 'all' | 'received' | 'pending' | 'cancelled'
+      historyLoc: '',
       selectedLocation: '',
       lowStockProducts: [],
       pendingMovements: [],
@@ -768,7 +796,7 @@
     }
 
     function findByCode(text) {
-      const t = norm(text).trim();
+      const t = norm(text);
       if (!t) return null;
       return S.products.find(p => norm(p.sku) === t)
         || S.products.find(p => String(p.id).toLowerCase() === t)
@@ -1039,7 +1067,7 @@
     function renderStock(el) {
       el.innerHTML = `
         <div class="page-header">
-          <h2>Stock por Bodega</h2>
+          <h2>Stock por Bodega / Planta</h2>
           <button class="btn btn-sm btn-outline" id="btn-export-stock" type="button">${svg("download", 15)} Descargar Excel</button>
         </div>
         <div class="search-bar">
@@ -1049,7 +1077,7 @@
         </div>
         <div class="filter-row">
           <select id="sel-loc">
-            <option value="">Todas las bodegas (Total)</option>
+            <option value="">Todas las bodegas / plantas (Total)</option>
             ${S.locations.map(l => `<option value="${esc(l.id)}" ${S.selectedLocation === l.id ? 'selected' : ''}>${esc(l.name)}</option>`).join('')}
           </select>
           <select id="sel-stock-sort">
@@ -1132,7 +1160,7 @@
       }
 
       function renderOptions(term, autoInline = false) {
-        const q = norm(term).trim();
+        const q = norm(term);
         const items = getItems();
         const matches = items.filter(item => !q || norm(item.searchText).includes(q));
         activeIdx = 0;
@@ -1219,7 +1247,7 @@
             </div>
             <div class="form-group">
               <label>Bodega / Destino *</label>
-              <input id="buy-loc-text" type="text" autocomplete="off" required placeholder="Empieza a escribir bodega...">
+              <input id="buy-loc-text" type="text" autocomplete="off" required placeholder="Empieza a escribir bodega o planta...">
               <div id="buy-loc-list" class="combo-list"></div>
             </div>
             <div class="form-group">
@@ -1370,7 +1398,7 @@
               <div style="display:flex;justify-content:space-between;align-items:start;gap:10px;margin-bottom:12px">
                 <div>
                   <h3 style="margin:0 0 4px">${esc(m.products?.name || 'Producto')}</h3>
-                  <p>Bodega: <strong>${esc(m.locations?.name || 'Sin bodega')}</strong> • ${formatDate(m.created_at)}</p>
+                  <p>Bodega / Destino: <strong>${esc(m.locations?.name || 'Sin bodega')}</strong> • ${formatDate(m.created_at)}</p>
                   ${m.provider_name ? `<p>Proveedor: <strong>${esc(m.provider_name)}</strong> ${m.oc_ref ? '• OC: <span class="mono">' + esc(m.oc_ref) + '</span>' : ''}</p>` : (m.oc_ref ? `<p>OC: <span class="mono">${esc(m.oc_ref)}</span></p>` : '')}
                   ${m.note ? `<p>Nota: ${esc(m.note)}</p>` : ''}
                 </div>
@@ -1378,13 +1406,13 @@
               </div>
 
               <div class="form-group">
-                <label>Cantidad real recibida</label>
+                <label>Cantidad real recibida *</label>
                 <input type="number" min="1" step="any" data-qty="${esc(m.id)}" value="${esc(expQty)}">
               </div>
 
               <div class="form-group">
-                <label>N° Factura o Guía de Despacho</label>
-                <input type="text" data-inv="${esc(m.id)}" value="${esc(m.invoice_ref || '')}" placeholder="Ej: Factura 8832">
+                <label>N° Factura o Guía de Despacho *</label>
+                <input type="text" required data-inv="${esc(m.id)}" value="${esc(m.invoice_ref || '')}" placeholder="Ej: Factura 8832 o Guía 412">
               </div>
 
               <div class="form-group">
@@ -1429,11 +1457,16 @@
           const id = confirmBtn.dataset.confirm;
           const expQty = Number(confirmBtn.dataset.exp);
           const real_qty = Number(document.querySelector(`input[data-qty="${id}"]`).value);
-          const invoice_ref = document.querySelector(`input[data-inv="${id}"]`).value.trim() || null;
+          const invInput = document.querySelector(`input[data-inv="${id}"]`);
+          const invoice_ref = invInput.value.trim();
           const note = document.querySelector(`input[data-obs="${id}"]`).value.trim() || null;
           const fileInput = document.querySelector(`input[data-file="${id}"]`);
 
           if (!real_qty || real_qty <= 0) return setMsg("Ingresa una cantidad válida.", "err");
+          if (!invoice_ref) {
+            invInput.focus();
+            return setMsg("Debes ingresar el N° de Factura o Guía de Despacho para confirmar la llegada.", "err");
+          }
 
           confirmBtn.disabled = true; confirmBtn.textContent = "Guardando…";
           let invoice_url = null;
@@ -1521,39 +1554,106 @@
       if (prodBox && showProds) {
         prodBox.innerHTML = prods.length === 0
           ? `<p class="muted sm">No hay productos que coincidan.</p>`
-          : prods.map(p => `
-              <div class="list-item">
-                <div class="info">
-                  <h4>${esc(p.name)}</h4>
-                  <p>SKU: <span class="mono">${esc(p.sku || 'Sin SKU')}</span> • Mínimo: <span class="mono">${p.min_stock || 0}</span> • Stock: <span class="mono">${calcProductStock(p.id)}</span></p>
+          : prods.map(p => {
+              if (S.editingProdId === p.id) {
+                return `
+                  <div class="edit-box" data-edit-prod-box="${esc(p.id)}">
+                    <div class="form-group" style="margin-bottom:10px">
+                      <label>Nombre del producto</label>
+                      <input type="text" data-ep-name="${esc(p.id)}" value="${esc(p.name)}">
+                    </div>
+                    <div class="edit-grid-2">
+                      <div class="form-group" style="margin-bottom:10px">
+                        <label>SKU / Código</label>
+                        <input type="text" data-ep-sku="${esc(p.id)}" value="${esc(p.sku || '')}">
+                      </div>
+                      <div class="form-group" style="margin-bottom:10px">
+                        <label>Stock mínimo</label>
+                        <input type="number" min="0" data-ep-min="${esc(p.id)}" value="${esc(p.min_stock || 0)}">
+                      </div>
+                    </div>
+                    <div class="item-actions" style="justify-content:flex-end">
+                      <button class="btn btn-xs" type="button" data-save-prod="${esc(p.id)}">Guardar</button>
+                      <button class="btn btn-xs btn-outline" type="button" data-cancel-edit="prod">Cancelar</button>
+                    </div>
+                  </div>
+                `;
+              }
+              return `
+                <div class="list-item">
+                  <div class="info">
+                    <h4>${esc(p.name)}</h4>
+                    <p>SKU: <span class="mono">${esc(p.sku || 'Sin SKU')}</span> • Mínimo: <span class="mono">${p.min_stock || 0}</span> • Stock: <span class="mono">${calcProductStock(p.id)}</span></p>
+                  </div>
+                  <div class="item-actions">
+                    <button class="btn btn-xs btn-outline" type="button" data-edit-prod="${esc(p.id)}">${svg("edit", 14)} Editar</button>
+                    <button class="btn btn-xs btn-danger" type="button" data-del-prod="${esc(p.id)}">${svg("trash", 14)} Eliminar</button>
+                  </div>
                 </div>
-                <button class="btn btn-xs btn-danger" type="button" data-del-prod="${esc(p.id)}">${svg("trash", 14)} Eliminar</button>
-              </div>
-            `).join('');
+              `;
+            }).join('');
       }
 
       const provBox = document.getElementById('cat-providers');
       if (provBox && showProvs) {
         provBox.innerHTML = provs.length === 0
           ? `<p class="muted sm">No hay proveedores que coincidan.</p>`
-          : provs.map(pr => `
-              <div class="list-item">
-                <div class="info"><h4>${esc(pr.name)}</h4></div>
-                <button class="btn btn-xs btn-danger" type="button" data-del-prov="${esc(pr.id)}">${svg("trash", 14)} Eliminar</button>
-              </div>
-            `).join('');
+          : provs.map(pr => {
+              if (S.editingProvId === pr.id) {
+                return `
+                  <div class="edit-box">
+                    <div class="form-group" style="margin-bottom:10px">
+                      <label>Nombre del proveedor</label>
+                      <input type="text" data-epr-name="${esc(pr.id)}" value="${esc(pr.name)}">
+                    </div>
+                    <div class="item-actions" style="justify-content:flex-end">
+                      <button class="btn btn-xs" type="button" data-save-prov="${esc(pr.id)}">Guardar</button>
+                      <button class="btn btn-xs btn-outline" type="button" data-cancel-edit="prov">Cancelar</button>
+                    </div>
+                  </div>
+                `;
+              }
+              return `
+                <div class="list-item">
+                  <div class="info"><h4>${esc(pr.name)}</h4></div>
+                  <div class="item-actions">
+                    <button class="btn btn-xs btn-outline" type="button" data-edit-prov="${esc(pr.id)}">${svg("edit", 14)} Editar</button>
+                    <button class="btn btn-xs btn-danger" type="button" data-del-prov="${esc(pr.id)}">${svg("trash", 14)} Eliminar</button>
+                  </div>
+                </div>
+              `;
+            }).join('');
       }
 
       const locBox = document.getElementById('cat-locations');
       if (locBox && showLocs) {
         locBox.innerHTML = locs.length === 0
-          ? `<p class="muted sm">No hay bodegas que coincidan.</p>`
-          : locs.map(l => `
-              <div class="list-item">
-                <div class="info"><h4>${esc(l.name)}</h4></div>
-                <button class="btn btn-xs btn-danger" type="button" data-del-loc="${esc(l.id)}">${svg("trash", 14)} Eliminar</button>
-              </div>
-            `).join('');
+          ? `<p class="muted sm">No hay bodegas / destinos que coincidan.</p>`
+          : locs.map(l => {
+              if (S.editingLocId === l.id) {
+                return `
+                  <div class="edit-box">
+                    <div class="form-group" style="margin-bottom:10px">
+                      <label>Nombre de bodega / destino</label>
+                      <input type="text" data-el-name="${esc(l.id)}" value="${esc(l.name)}">
+                    </div>
+                    <div class="item-actions" style="justify-content:flex-end">
+                      <button class="btn btn-xs" type="button" data-save-loc="${esc(l.id)}">Guardar</button>
+                      <button class="btn btn-xs btn-outline" type="button" data-cancel-edit="loc">Cancelar</button>
+                    </div>
+                  </div>
+                `;
+              }
+              return `
+                <div class="list-item">
+                  <div class="info"><h4>${esc(l.name)}</h4></div>
+                  <div class="item-actions">
+                    <button class="btn btn-xs btn-outline" type="button" data-edit-loc="${esc(l.id)}">${svg("edit", 14)} Editar</button>
+                    <button class="btn btn-xs btn-danger" type="button" data-del-loc="${esc(l.id)}">${svg("trash", 14)} Eliminar</button>
+                  </div>
+                </div>
+              `;
+            }).join('');
       }
     }
 
@@ -1594,13 +1694,13 @@
         </div>
 
         <div class="card">
-          <h3>+ Nueva Bodega / Punto</h3>
+          <h3>+ Nueva Bodega / Destino</h3>
           <form id="f-new-loc">
             <div class="form-group">
-              <label>Nombre de la bodega</label>
-              <input id="nl-name" type="text" required placeholder="Ej: Bodega Central / Arrayanes">
+              <label>Nombre de bodega / planta</label>
+              <input id="nl-name" type="text" required placeholder="Ej: Planta Lo Espejo / Arrayanes">
             </div>
-            <button class="btn btn-outline" type="submit">Agregar Bodega</button>
+            <button class="btn btn-outline" type="submit">Agregar Bodega / Destino</button>
           </form>
         </div>
 
@@ -1659,9 +1759,20 @@
 
       document.getElementById('f-new-prod').addEventListener('submit', async e => {
         e.preventDefault();
-        const name = document.getElementById('np-name').value.trim();
+        const name = document.getElementById('np-name').value.trim().replace(/\s+/g, ' ');
         const sku = document.getElementById('np-sku').value.trim() || null;
         const min_stock = Number(document.getElementById('np-min').value || 0);
+
+        const dupName = S.products.find(p => norm(p.name) === norm(name));
+        if (dupName) {
+          return setMsg(`Ya existe un producto similar: "${dupName.name}".`, "err");
+        }
+        if (sku) {
+          const dupSku = S.products.find(p => p.sku && norm(p.sku) === norm(sku));
+          if (dupSku) {
+            return setMsg(`Ese SKU ya está asignado a "${dupSku.name}".`, "err");
+          }
+        }
 
         const { error } = await sb.from('products').insert({ name, sku, min_stock });
         if (error) return setMsg("Error: " + error.message, "err");
@@ -1672,7 +1783,13 @@
 
       document.getElementById('f-new-prov').addEventListener('submit', async e => {
         e.preventDefault();
-        const name = document.getElementById('npr-name').value.trim();
+        const name = document.getElementById('npr-name').value.trim().replace(/\s+/g, ' ');
+
+        const dupProv = S.providers.find(pr => norm(pr.name) === norm(name));
+        if (dupProv) {
+          return setMsg(`Ya existe un proveedor similar: "${dupProv.name}".`, "err");
+        }
+
         const { error } = await sb.from('providers').insert({ name });
         if (error) return setMsg("Error al agregar proveedor: " + error.message, "err");
         await loadAll();
@@ -1682,15 +1799,64 @@
 
       document.getElementById('f-new-loc').addEventListener('submit', async e => {
         e.preventDefault();
-        const name = document.getElementById('nl-name').value.trim();
+        const name = document.getElementById('nl-name').value.trim().replace(/\s+/g, ' ');
+
+        const dupLoc = S.locations.find(l => norm(l.name) === norm(name));
+        if (dupLoc) {
+          return setMsg(`Ya existe una bodega / destino similar: "${dupLoc.name}".`, "err");
+        }
+
         const { error } = await sb.from('locations').insert({ name });
         if (error) return setMsg("Error: " + error.message, "err");
         await loadAll();
         renderBody();
-        setMsg("Bodega agregada.", "ok");
+        setMsg("Bodega / destino agregada.", "ok");
       });
 
+      // Acciones en Productos (editar / guardar / eliminar)
       document.getElementById('cat-products').addEventListener('click', async e => {
+        const editBtn = e.target.closest('button[data-edit-prod]');
+        if (editBtn) {
+          S.editingProdId = editBtn.dataset.editProd;
+          renderCatalogListsOnly();
+          return;
+        }
+
+        const cancelBtn = e.target.closest('button[data-cancel-edit="prod"]');
+        if (cancelBtn) {
+          S.editingProdId = null;
+          renderCatalogListsOnly();
+          return;
+        }
+
+        const saveBtn = e.target.closest('button[data-save-prod]');
+        if (saveBtn) {
+          const id = saveBtn.dataset.saveProd;
+          const name = document.querySelector(`input[data-ep-name="${id}"]`).value.trim().replace(/\s+/g, ' ');
+          const sku = document.querySelector(`input[data-ep-sku="${id}"]`).value.trim() || null;
+          const min_stock = Math.max(0, Number(document.querySelector(`input[data-ep-min="${id}"]`).value || 0));
+
+          if (!name) return setMsg("El nombre del producto no puede ir vacío.", "err");
+          const dupName = S.products.find(p => p.id !== id && norm(p.name) === norm(name));
+          if (dupName) return setMsg(`Ya existe otro producto con nombre similar: "${dupName.name}".`, "err");
+          if (sku) {
+            const dupSku = S.products.find(p => p.id !== id && p.sku && norm(p.sku) === norm(sku));
+            if (dupSku) return setMsg(`Ese SKU ya pertenece a "${dupSku.name}".`, "err");
+          }
+
+          saveBtn.disabled = true;
+          const { error } = await sb.from('products').update({ name, sku, min_stock }).eq('id', id);
+          if (error) {
+            saveBtn.disabled = false;
+            return setMsg("Error al actualizar producto: " + error.message, "err");
+          }
+          S.editingProdId = null;
+          await loadAll();
+          renderBody();
+          setMsg("Producto actualizado.", "ok");
+          return;
+        }
+
         const btn = e.target.closest('button[data-del-prod]');
         if (!btn) return;
         const id = btn.dataset.delProd;
@@ -1720,7 +1886,44 @@
         setMsg("Producto eliminado.", "ok");
       });
 
+      // Acciones en Proveedores (editar / guardar / eliminar)
       document.getElementById('cat-providers').addEventListener('click', async e => {
+        const editBtn = e.target.closest('button[data-edit-prov]');
+        if (editBtn) {
+          S.editingProvId = editBtn.dataset.editProv;
+          renderCatalogListsOnly();
+          return;
+        }
+
+        const cancelBtn = e.target.closest('button[data-cancel-edit="prov"]');
+        if (cancelBtn) {
+          S.editingProvId = null;
+          renderCatalogListsOnly();
+          return;
+        }
+
+        const saveBtn = e.target.closest('button[data-save-prov]');
+        if (saveBtn) {
+          const id = saveBtn.dataset.saveProv;
+          const name = document.querySelector(`input[data-epr-name="${id}"]`).value.trim().replace(/\s+/g, ' ');
+          if (!name) return setMsg("El nombre del proveedor no puede ir vacío.", "err");
+
+          const dupProv = S.providers.find(pr => pr.id !== id && norm(pr.name) === norm(name));
+          if (dupProv) return setMsg(`Ya existe otro proveedor similar: "${dupProv.name}".`, "err");
+
+          saveBtn.disabled = true;
+          const { error } = await sb.from('providers').update({ name }).eq('id', id);
+          if (error) {
+            saveBtn.disabled = false;
+            return setMsg("Error al actualizar proveedor: " + error.message, "err");
+          }
+          S.editingProvId = null;
+          await loadAll();
+          renderBody();
+          setMsg("Proveedor actualizado.", "ok");
+          return;
+        }
+
         const btn = e.target.closest('button[data-del-prov]');
         if (!btn) return;
         const id = btn.dataset.delProv;
@@ -1737,11 +1940,48 @@
         setMsg("Proveedor eliminado.", "ok");
       });
 
+      // Acciones en Bodegas / Destinos (editar / guardar / eliminar)
       document.getElementById('cat-locations').addEventListener('click', async e => {
+        const editBtn = e.target.closest('button[data-edit-loc]');
+        if (editBtn) {
+          S.editingLocId = editBtn.dataset.editLoc;
+          renderCatalogListsOnly();
+          return;
+        }
+
+        const cancelBtn = e.target.closest('button[data-cancel-edit="loc"]');
+        if (cancelBtn) {
+          S.editingLocId = null;
+          renderCatalogListsOnly();
+          return;
+        }
+
+        const saveBtn = e.target.closest('button[data-save-loc]');
+        if (saveBtn) {
+          const id = saveBtn.dataset.saveLoc;
+          const name = document.querySelector(`input[data-el-name="${id}"]`).value.trim().replace(/\s+/g, ' ');
+          if (!name) return setMsg("El nombre de bodega / destino no puede ir vacío.", "err");
+
+          const dupLoc = S.locations.find(l => l.id !== id && norm(l.name) === norm(name));
+          if (dupLoc) return setMsg(`Ya existe otra bodega / destino similar: "${dupLoc.name}".`, "err");
+
+          saveBtn.disabled = true;
+          const { error } = await sb.from('locations').update({ name }).eq('id', id);
+          if (error) {
+            saveBtn.disabled = false;
+            return setMsg("Error al actualizar bodega / destino: " + error.message, "err");
+          }
+          S.editingLocId = null;
+          await loadAll();
+          renderBody();
+          setMsg("Bodega / destino actualizada.", "ok");
+          return;
+        }
+
         const btn = e.target.closest('button[data-del-loc]');
         if (!btn) return;
         const id = btn.dataset.delLoc;
-        if (!confirm("¿Seguro que quieres eliminar esta bodega?")) return;
+        if (!confirm("¿Seguro que quieres eliminar esta bodega / destino?")) return;
         btn.disabled = true;
 
         const { error } = await sb.from('locations').delete().eq('id', id);
@@ -1768,33 +2008,98 @@
       });
     }
 
+    function getFilteredHistoryMovements() {
+      const q = norm(S.historySearch);
+      return S.movements.filter(m => {
+        if (S.historyStatus !== 'all' && m.status !== S.historyStatus) return false;
+        if (S.historyLoc && m.location_id !== S.historyLoc) return false;
+        if (!q) return true;
+        const haystack = [
+          m.products?.name,
+          m.products?.sku,
+          m.locations?.name,
+          m.provider_name,
+          m.oc_ref,
+          m.invoice_ref,
+          m.note
+        ].map(norm).join(' ');
+        return haystack.includes(q);
+      });
+    }
+
+    function renderHistoryListOnly() {
+      const box = document.getElementById('history-list');
+      if (!box) return;
+      const filtered = getFilteredHistoryMovements();
+
+      if (filtered.length === 0) {
+        box.innerHTML = `<div class="empty-state"><p>No hay movimientos que coincidan con el filtro.</p></div>`;
+        return;
+      }
+
+      box.innerHTML = filtered.map(m => {
+        const badgeClass = m.status === 'cancelled' ? 'badge-red' : (m.status === 'pending' ? 'badge-yellow' : 'badge-green');
+        const statusLabel = m.status === 'cancelled' ? 'Cancelado' : (m.status === 'pending' ? 'En tránsito' : 'Recibido');
+        const cantOc = m.expected_qty ?? m.quantity;
+        return `
+          <div class="list-item">
+            <div class="info">
+              <h4>${esc(m.products?.name || 'Producto')} <span class="mono" style="font-size:12px;font-weight:500;color:var(--muted)">(OC: ${cantOc} / Rec: ${m.status === 'received' ? m.quantity : 0})</span></h4>
+              <p>${esc(m.locations?.name || '')} • ${formatDate(m.created_at)} ${m.provider_name ? '• Prov: ' + esc(m.provider_name) : ''}</p>
+              ${m.oc_ref || m.invoice_ref ? `<p>${m.oc_ref ? 'OC: <span class="mono">' + esc(m.oc_ref) + '</span> ' : ''}${m.invoice_ref ? '• Fact/Guía: <span class="mono">' + esc(m.invoice_ref) + '</span>' : ''}</p>` : ''}
+              ${m.note ? `<p>${esc(m.note)}</p>` : ''}
+              ${m.invoice_url ? `<a class="link" href="${esc(m.invoice_url)}" target="_blank">Ver factura adjunta</a>` : ''}
+            </div>
+            <span class="badge ${badgeClass}">${statusLabel}</span>
+          </div>
+        `;
+      }).join('');
+    }
+
     function renderHistory(el) {
       el.innerHTML = `
         <div class="page-header">
-          <h2>Últimos Movimientos</h2>
+          <h2>Historial de Movimientos</h2>
           <button class="btn btn-sm btn-outline" id="btn-export-history" type="button">${svg("download", 15)} Descargar Excel</button>
         </div>
-        ${S.movements.length === 0 ? `<div class="empty-state"><p>Sin movimientos registrados aún.</p></div>` : S.movements.map(m => {
-          const badgeClass = m.status === 'cancelled' ? 'badge-red' : (m.status === 'pending' ? 'badge-yellow' : 'badge-green');
-          const statusLabel = m.status === 'cancelled' ? 'Cancelado' : (m.status === 'pending' ? 'En tránsito' : 'Recibido');
-          const cantOc = m.expected_qty ?? m.quantity;
-          return `
-            <div class="list-item">
-              <div class="info">
-                <h4>${esc(m.products?.name || 'Producto')} <span class="mono" style="font-size:12px;font-weight:500;color:var(--muted)">(OC: ${cantOc} / Rec: ${m.status === 'received' ? m.quantity : 0})</span></h4>
-                <p>${esc(m.locations?.name || '')} • ${formatDate(m.created_at)} ${m.provider_name ? '• Prov: ' + esc(m.provider_name) : ''}</p>
-                ${m.oc_ref || m.invoice_ref ? `<p>${m.oc_ref ? 'OC: <span class="mono">' + esc(m.oc_ref) + '</span> ' : ''}${m.invoice_ref ? '• Fact/Guía: <span class="mono">' + esc(m.invoice_ref) + '</span>' : ''}</p>` : ''}
-                ${m.note ? `<p>${esc(m.note)}</p>` : ''}
-                ${m.invoice_url ? `<a class="link" href="${esc(m.invoice_url)}" target="_blank">Ver factura adjunta</a>` : ''}
-              </div>
-              <span class="badge ${badgeClass}">${statusLabel}</span>
-            </div>
-          `;
-        }).join('')}
+        <div class="search-bar">
+          <span class="search-icon">${svg("search", 16)}</span>
+          <input id="hist-search" type="text" placeholder="Buscar producto, proveedor, N° OC o factura..." value="${esc(S.historySearch)}">
+        </div>
+        <div class="filter-row">
+          <select id="hist-status">
+            <option value="all" ${S.historyStatus === 'all' ? 'selected' : ''}>Estado: Todos</option>
+            <option value="received" ${S.historyStatus === 'received' ? 'selected' : ''}>Recibido</option>
+            <option value="pending" ${S.historyStatus === 'pending' ? 'selected' : ''}>En tránsito</option>
+            <option value="cancelled" ${S.historyStatus === 'cancelled' ? 'selected' : ''}>Cancelado</option>
+          </select>
+          <select id="hist-loc">
+            <option value="">Todas las bodegas / destinos</option>
+            ${S.locations.map(l => `<option value="${esc(l.id)}" ${S.historyLoc === l.id ? 'selected' : ''}>${esc(l.name)}</option>`).join('')}
+          </select>
+        </div>
+        <div id="history-list"></div>
       `;
 
+      renderHistoryListOnly();
+
+      document.getElementById('hist-search').addEventListener('input', e => {
+        S.historySearch = e.target.value;
+        renderHistoryListOnly();
+      });
+
+      document.getElementById('hist-status').addEventListener('change', e => {
+        S.historyStatus = e.target.value;
+        renderHistoryListOnly();
+      });
+
+      document.getElementById('hist-loc').addEventListener('change', e => {
+        S.historyLoc = e.target.value;
+        renderHistoryListOnly();
+      });
+
       document.getElementById('btn-export-history').addEventListener('click', () => {
-        const rowsHtml = S.movements.map(m => {
+        const rowsHtml = getFilteredHistoryMovements().map(m => {
           const isPending = m.status === 'pending';
           const isCancelled = m.status === 'cancelled';
           const statusLabel = isCancelled ? 'Cancelado' : (isPending ? 'En tránsito' : 'Recibido');
