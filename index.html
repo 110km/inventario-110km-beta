@@ -1784,12 +1784,16 @@
         const btn = e.target.querySelector('button[type=submit]');
         btn.disabled = true; setMsg("Registrando compra…", "info");
 
+const ocFile = ocFileInput.files?.[0];
+        if (!ocFile) {
+          const okSinOc = confirm("¿Seguro/a que quieres enviarlo sin imagen de orden de compra?");
+          if (!okSinOc) return;
+        }
+
+        const btn = e.target.querySelector('button[type=submit]');
+        btn.disabled = true; setMsg("Registrando compra…", "info");
+
         let ocUrl = null;
-        const ocFile = ocFileInput.files?.[0];
-if (!ocFile) {
-  const okSinOc = confirm("¿Seguro/a que quieres enviarlo sin imagen de orden de compra?");
-  if (!okSinOc) return;
-}
         if (ocFile) {
           try {
             ocUrl = await fileToCompactDataUrl(ocFile);
@@ -1965,20 +1969,20 @@ if (!ocFile) {
             return setMsg("Debes ingresar el N° de Factura o Guía de Despacho para confirmar la llegada.", "err");
           }
 
-          if (real_qty < expQty) {
+if (real_qty < expQty) {
             const saldo = expQty - real_qty;
             const tag = `[Saldo pendiente: ${saldo}]`;
             if (!note) note = tag;
             else if (!note.toLowerCase().includes('saldo pendiente')) note = `${note} ${tag}`;
           }
+
           const hasInvoicePhoto = Boolean(fileInput && fileInput.files && fileInput.files[0]);
-if (!hasInvoicePhoto) {
-  const okSinFactura = confirm("¿Seguro/a que quieres aceptarlo sin adjuntar la factura?");
-  if (!okSinFactura) return;
-}
+          if (!hasInvoicePhoto) {
+            const okSinFactura = confirm("¿Seguro/a que quieres aceptarlo sin adjuntar la factura?");
+            if (!okSinFactura) return;
+          }
 
           confirmBtn.disabled = true; confirmBtn.textContent = "Guardando…";
-          let invoice_url = null;
 
           if (fileInput && fileInput.files && fileInput.files[0]) {
             try {
