@@ -134,6 +134,7 @@
     .role-operator { background: rgba(184, 152, 120, 0.15); color: var(--text-secondary); border: 1px solid var(--border); }
 
     .app-body { max-width: 720px; margin: 0 auto; padding: 18px 16px 40px; }
+    .app-body.wide-view { max-width: 1280px; }
     /* Banner alerta stock bajo */
     .alert-banner {
       background: linear-gradient(135deg, rgba(120, 53, 15, 0.55), rgba(36, 24, 16, 0.92));
@@ -1048,6 +1049,8 @@
         renderLogin();
       });
 
+      const bodyEl = document.querySelector('.app-body');
+      if (bodyEl) bodyEl.classList.toggle('wide-view', S.page === 'buy');
       const container = document.getElementById('view-container');
       if (S.page === 'home') renderHome(container);
       else if (S.page === 'stock') renderStock(container);
@@ -1379,7 +1382,7 @@ function renderBuy(el) {
         <div class="page-header">
           <h2>Registrar Compra (En Tránsito)</h2>
         </div>
-        <div class="card" style="max-width:1280px;width:100%">
+        <div class="card" style="max-width:none;width:100%">
           <form id="f-buy">
             <div class="form-group" style="margin-bottom:20px">
               <label>N° Orden de Compra / OC *</label>
