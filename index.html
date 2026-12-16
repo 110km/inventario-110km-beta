@@ -1,64 +1,50 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📦</text></svg>">
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Inventario 110km</title>
-  <link rel="manifest" crossorigin="use-credentials" href="manifest.json">
-  <meta name="theme-color" content="#120c07">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Inventario • 110km</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
   <style>
     :root {
-      --bg: #0b0806;
-      --surface: #17110c;
-      --surface2: #241910;
-      --border: rgba(245, 158, 11, 0.16);
-      --border-strong: rgba(251, 146, 60, 0.34);
+      --bg: #0c0806;
+      --surface: #17100c;
+      --surface2: #221711;
+      --field: #3a271c;
+      --border: rgba(245, 158, 11, 0.22);
+      --border-strong: rgba(251, 191, 36, 0.45);
       --text: #fff7ed;
-      --text-secondary: #fed7aa;
+      --text-secondary: #edd9c4;
       --muted: #b89878;
       --accent: #f59e0b;
       --accent-bright: #fbbf24;
-      --accent-deep: #b45309;
-      --accent-soft: rgba(245, 158, 11, 0.15);
+      --accent-soft: rgba(245, 158, 11, 0.16);
       --good: #22c55e;
       --good-soft: rgba(34, 197, 94, 0.15);
       --bad: #ef4444;
       --bad-soft: rgba(239, 68, 68, 0.16);
       --warn: #f59e0b;
-      --warn-soft: rgba(245, 158, 11, 0.16);
-      --info: #fb923c;
-      --info-soft: rgba(251, 146, 60, 0.15);
-      --field: rgba(251, 146, 60, 0.25);
-      --radius-lg: 18px;
-      --radius-md: 14px;
+      --warn-soft: rgba(245, 158, 11, 0.18);
+      --info-soft: rgba(245, 158, 11, 0.14);
       --radius-sm: 10px;
-      --shadow: 0 14px 34px rgba(0, 0, 0, 0.5);
+      --radius-md: 14px;
+      --radius-lg: 18px;
+      --shadow: 0 18px 40px rgba(0, 0, 0, 0.52);
     }
 
-    * { margin: 0; padding: 0; box-sizing: border-box; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { min-height: 100%; background: var(--bg); color: var(--text); font-family: 'Inter', sans-serif; }
 
     body {
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
       background:
-        radial-gradient(ellipse at top left, rgba(245, 158, 11, 0.16), transparent 44%),
-        radial-gradient(ellipse at bottom right, rgba(180, 83, 9, 0.18), transparent 48%),
-        var(--bg);
-      color: var(--text);
-      min-height: 100vh;
-      overflow-x: hidden;
-      -webkit-font-smoothing: antialiased;
+        radial-gradient(circle at top center, rgba(180, 83, 9, 0.22), transparent 55%),
+        linear-gradient(180deg, #120b07 0%, #090604 100%);
     }
 
-    h1, h2, h3, h4 {
-      font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
-      letter-spacing: -0.02em;
-    }
-
-    code, .mono { font-family: 'JetBrains Mono', monospace; }
+    h1, h2, h3, h4 { font-family: 'Plus Jakarta Sans', sans-serif; letter-spacing: -0.015em; }
+    .mono { font-family: 'JetBrains Mono', monospace; }
 
     /* Login */
     .login-wrap {
@@ -70,174 +56,84 @@
       padding: 24px 16px;
     }
 
-    .login-hero { text-align: center; margin-bottom: 24px; }
-
+    .login-hero { text-align: center; margin-bottom: 22px; }
     .login-hero .logo {
-      width: 58px;
-      height: 58px;
-      background: linear-gradient(145deg, #fbbf24, #b45309);
-      border: 1px solid rgba(251, 191, 36, 0.45);
-      border-radius: 16px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      margin-bottom: 14px;
-      color: #1c0f04;
-      box-shadow: 0 12px 26px rgba(245, 158, 11, 0.28);
+      width: 58px; height: 58px; border-radius: 16px;
+      background: linear-gradient(145deg, #f59e0b, #b45309);
+      color: #fffbeb;
+      display: inline-flex; align-items: center; justify-content: center;
+      margin-bottom: 12px;
+      box-shadow: 0 10px 26px rgba(245, 158, 11, 0.28);
     }
-
-    .login-hero h1 { font-size: 26px; font-weight: 800; color: var(--text); }
+    .login-hero h1 { font-size: 24px; font-weight: 800; color: var(--text); }
 
     .login-card {
-      background: linear-gradient(180deg, rgba(28, 20, 13, 0.96), rgba(18, 13, 9, 0.98));
-      border: 1px solid var(--border-strong);
+      width: 100%; max-width: 400px;
+      background: var(--surface);
+      border: 1px solid var(--border);
       border-radius: var(--radius-lg);
-      padding: 28px 24px;
-      width: 100%;
-      max-width: 410px;
+      padding: 26px 24px;
       box-shadow: var(--shadow);
     }
-
-    .login-card h2 { font-size: 19px; margin-bottom: 4px; color: var(--text); }
-
-    .login-card label {
-      display: block;
-      font-size: 12.5px;
-      font-weight: 500;
-      color: var(--text-secondary);
-      margin-bottom: 6px;
-      margin-top: 14px;
-    }
-
+    .login-card h2 { font-size: 18px; font-weight: 700; margin-bottom: 6px; color: var(--accent-bright); }
+    .login-card label { display: block; font-size: 12.5px; font-weight: 500; color: var(--text-secondary); margin: 14px 0 6px; }
     .login-card input {
-      width: 100%;
-      padding: 11px 13px;
-      border: 1px solid var(--field);
-      border-radius: var(--radius-sm);
-      background: var(--bg);
-      color: var(--text);
-      font-size: 14.5px;
+      width: 100%; padding: 11px 13px; border: 1px solid var(--field);
+      border-radius: var(--radius-sm); background: var(--bg); color: var(--text);
+      font-family: 'Inter', sans-serif; font-size: 14.5px;
       transition: border-color 0.18s, box-shadow 0.18s;
     }
+    .login-card input:focus { outline: none; border-color: var(--accent-bright); box-shadow: 0 0 0 3px var(--accent-soft); }
 
-    .login-card input:focus {
-      outline: none;
-      border-color: var(--accent-bright);
-      box-shadow: 0 0 0 3px var(--accent-soft);
-    }
-
-    .login-card button[type="submit"] { margin-top: 8px; }
-
-    /* Buttons */
     .btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      padding: 11px 18px;
-      border: 1px solid rgba(251, 191, 36, 0.35);
-      border-radius: var(--radius-sm);
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      width: 100%; padding: 11.5px 16px; border: none; border-radius: var(--radius-sm);
       background: linear-gradient(180deg, #f59e0b 0%, #b45309 100%);
-      color: #fffbeb;
-      font-family: 'Inter', sans-serif;
-      font-size: 14px;
-      font-weight: 700;
-      cursor: pointer;
-      width: 100%;
-      transition: transform 0.12s, filter 0.18s, background 0.18s, border-color 0.18s;
+      color: #fffbeb; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 14px; font-weight: 700;
+      cursor: pointer; transition: transform 0.14s, filter 0.18s, box-shadow 0.18s; margin-top: 12px;
+      box-shadow: 0 6px 16px rgba(245, 158, 11, 0.24);
     }
-
-    .btn:hover { filter: brightness(1.08); border-color: var(--accent-bright); }
-    .btn:active { transform: scale(0.99); }
+    .btn:hover:not(:disabled) { filter: brightness(1.08); transform: translateY(-1px); }
     .btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
 
-    .btn-sm { padding: 7px 12px; font-size: 12.5px; width: auto; }
-    .btn-xs { padding: 6px 10px; font-size: 12px; width: auto; }
+    .btn-sm { width: auto; padding: 8px 13px; font-size: 12.5px; margin-top: 0; border-radius: 9px; }
+    .btn-xs { width: auto; padding: 6px 10px; font-size: 11.5px; margin-top: 0; border-radius: 8px; }
+    .btn-outline { background: var(--surface2); color: var(--text-secondary); border: 1px solid var(--border-strong); box-shadow: none; }
+    .btn-outline:hover:not(:disabled) { background: #2d1f16; color: #fff; border-color: var(--accent); }
+    .btn-danger { background: var(--bad-soft); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.4); box-shadow: none; }
+    .btn-danger:hover:not(:disabled) { background: rgba(239, 68, 68, 0.28); color: #fff; }
 
-    .btn-outline {
-      background: rgba(36, 25, 16, 0.85);
-      border: 1px solid var(--border-strong);
-      color: var(--text-secondary);
-      font-weight: 600;
-    }
-
-    .btn-outline:hover {
-      background: #2f2014;
-      border-color: var(--accent);
-      color: #fff;
-    }
-
-    .btn-danger {
-      background: var(--bad-soft);
-      border: 1px solid rgba(239, 68, 68, 0.4);
-      color: #fca5a5;
-    }
-
-    .btn-danger:hover {
-      background: rgba(239, 68, 68, 0.25);
-      border-color: var(--bad);
-      color: #fff;
-    }
-
-    /* Top bar */
+    /* Header */
     .app-header {
-      background: linear-gradient(180deg, rgba(28, 19, 12, 0.95), rgba(17, 12, 8, 0.95));
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
+      position: sticky; top: 0; z-index: 30;
+      background: rgba(23, 16, 12, 0.92); backdrop-filter: blur(12px);
       border-bottom: 1px solid var(--border);
-      padding: 13px 18px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      position: sticky;
-      top: 0;
-      z-index: 100;
+      padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
     }
-
-    .brand-mark {
-      width: 34px;
-      height: 34px;
-      border-radius: 10px;
-      background: rgba(245, 158, 11, 0.14);
-      border: 1px solid rgba(251, 191, 36, 0.35);
-      color: var(--accent-bright);
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
+    .app-header .brand-mark {
+      width: 36px; height: 36px; border-radius: 10px;
+      background: linear-gradient(145deg, #f59e0b, #b45309);
+      color: #fffbeb; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
     }
-
-    .app-header h1 {
-      font-size: 17px;
-      font-weight: 800;
-      line-height: 1.15;
-      color: var(--text);
+    .app-header h1 { font-size: 16.5px; font-weight: 800; line-height: 1.15; color: var(--text); }
+    .app-header .sub-brand { font-size: 11px; color: var(--accent); font-weight: 700; letter-spacing: 0.03em; }
+    .app-header .user-info { font-size: 11px; color: var(--muted); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .role-pill {
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
     }
+    .role-admin { background: rgba(251, 191, 36, 0.2); color: var(--accent-bright); border: 1px solid rgba(251, 191, 36, 0.45); }
+    .role-operator { background: rgba(184, 152, 120, 0.15); color: var(--text-secondary); border: 1px solid var(--border); }
 
-    .app-header .sub-brand {
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--accent);
-      line-height: 1.2;
-    }
-
-    .app-header .user-info {
-      font-size: 11.5px;
-      color: var(--muted);
-      margin-top: 2px;
-    }
-
-    .app-body {
-      padding: 20px 16px 42px;
-      max-width: 680px;
-      margin: 0 auto;
-    }
-
-    /* Banner alerta superior */
+    .app-body { max-width: 720px; margin: 0 auto; padding: 18px 16px 40px; }
+    /* Banner alerta stock bajo */
     .alert-banner {
-      background: linear-gradient(90deg, rgba(120, 53, 15, 0.62), rgba(69, 26, 3, 0.45));
-      border: 1px solid rgba(251, 146, 60, 0.45);
+      background: linear-gradient(135deg, rgba(120, 53, 15, 0.55), rgba(36, 24, 16, 0.92));
+      border: 1px solid rgba(251, 191, 36, 0.45);
       border-radius: var(--radius-md);
       padding: 14px 16px;
       margin-bottom: 16px;
@@ -248,47 +144,17 @@
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
     }
 
-    .alert-banner-left {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-
-    .alert-banner-icon {
-      color: var(--accent-bright);
-      flex-shrink: 0;
-      display: flex;
-    }
-
-    .alert-banner h4 {
-      font-size: 14px;
-      font-weight: 700;
-      color: var(--accent-bright);
-      margin-bottom: 2px;
-    }
-
-    .alert-banner p {
-      font-size: 12.5px;
-      color: var(--text-secondary);
-      margin: 0;
-    }
+    .alert-banner-left { display: flex; align-items: center; gap: 12px; }
+    .alert-banner-icon { color: var(--accent-bright); flex-shrink: 0; display: flex; }
+    .alert-banner h4 { font-size: 14px; font-weight: 700; color: var(--accent-bright); margin-bottom: 2px; }
+    .alert-banner p { font-size: 12.5px; color: var(--text-secondary); margin: 0; }
 
     .alert-banner-close {
-      background: none;
-      border: none;
-      color: var(--text-secondary);
-      font-size: 18px;
-      line-height: 1;
-      cursor: pointer;
-      padding: 4px 6px;
-      border-radius: 6px;
-      opacity: 0.8;
+      background: none; border: none; color: var(--text-secondary);
+      font-size: 18px; line-height: 1; cursor: pointer; padding: 4px 6px;
+      border-radius: 6px; opacity: 0.8;
     }
-
-    .alert-banner-close:hover {
-      opacity: 1;
-      background: rgba(255, 255, 255, 0.08);
-    }
+    .alert-banner-close:hover { opacity: 1; background: rgba(255, 255, 255, 0.08); }
 
     /* Resumen rápido */
     .kpi-strip {
@@ -323,10 +189,8 @@
 
     .kpi-box.kpi-bad { border-color: rgba(239, 68, 68, 0.35); }
     .kpi-box.kpi-bad .kpi-val { color: #f87171; }
-
     .kpi-box.kpi-good { border-color: rgba(34, 197, 94, 0.3); }
     .kpi-box.kpi-good .kpi-val { color: #4ade80; }
-
     .kpi-box.kpi-warn { border-color: rgba(245, 158, 11, 0.35); }
     .kpi-box.kpi-warn .kpi-val { color: var(--accent-bright); }
 
@@ -360,26 +224,9 @@
       box-shadow: 0 12px 26px rgba(245, 158, 11, 0.14);
     }
 
-    .tile-left {
-      display: flex;
-      align-items: center;
-      gap: 13px;
-      min-width: 0;
-    }
-
-    .tile-icon {
-      color: var(--accent-bright);
-      display: inline-flex;
-      flex-shrink: 0;
-    }
-
-    .tile-label {
-      font-family: 'Plus Jakarta Sans', sans-serif;
-      font-size: 14.5px;
-      font-weight: 700;
-      color: var(--text);
-      line-height: 1.25;
-    }
+    .tile-left { display: flex; align-items: center; gap: 13px; min-width: 0; }
+    .tile-icon { color: var(--accent-bright); display: inline-flex; flex-shrink: 0; }
+    .tile-label { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 14.5px; font-weight: 700; color: var(--text); line-height: 1.25; }
 
     .tile-pill {
       background: linear-gradient(180deg, #f59e0b, #b45309);
@@ -418,12 +265,7 @@
       transform: translateY(-1px);
     }
 
-    .history-bar-left {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      margin: 0 auto;
-    }
+    .history-bar-left { display: flex; align-items: center; gap: 10px; margin: 0 auto; }
 
     /* Cards & Lists */
     .card {
@@ -458,28 +300,9 @@
     .list-item .info h4 { font-size: 14.5px; font-weight: 700; margin-bottom: 4px; color: var(--text); }
     .list-item .info p { font-size: 12.5px; color: var(--muted); line-height: 1.4; word-break: break-word; }
 
-    .item-actions {
-      display: flex;
-      gap: 6px;
-      align-items: center;
-      flex-shrink: 0;
-    }
-
-    .stock-side {
-      display: flex;
-      flex-direction: column;
-      align-items: flex-end;
-      gap: 6px;
-      flex-shrink: 0;
-    }
-
-    .hist-footer-actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      align-items: center;
-      margin-top: 8px;
-    }
+    .item-actions { display: flex; gap: 6px; align-items: center; flex-shrink: 0; }
+    .stock-side { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; flex-shrink: 0; }
+    .hist-footer-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }
 
     .edit-box {
       background: var(--surface2);
@@ -489,11 +312,7 @@
       margin-bottom: 10px;
     }
 
-    .edit-grid-2 {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-    }
+    .edit-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 
     .badge {
       padding: 4px 10px;
@@ -510,36 +329,11 @@
     .badge-yellow { background: var(--warn-soft); color: var(--accent-bright); border: 1px solid rgba(245, 158, 11, 0.35); }
     .badge-muted { background: rgba(184, 152, 120, 0.14); color: var(--text-secondary); border: 1px solid var(--border); }
 
-    .hist-badges {
-      display: flex;
-      flex-direction: column;
-      align-items: flex-end;
-      gap: 5px;
-      flex-shrink: 0;
-    }
+    .hist-badges { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; flex-shrink: 0; }
 
     .item-discrepancy {
       border-left: 3.5px solid var(--bad) !important;
       background: linear-gradient(90deg, rgba(239, 68, 68, 0.07) 0%, var(--surface) 28%);
-    }
-
-    .item-today {
-      border-left: 3.5px solid var(--accent-bright) !important;
-      border-color: rgba(251, 191, 36, 0.42);
-      background: linear-gradient(90deg, rgba(245, 158, 11, 0.13) 0%, var(--surface) 38%);
-      box-shadow: 0 6px 20px rgba(245, 158, 11, 0.12);
-    }
-
-    .item-just-created {
-      border: 1.5px solid var(--accent-bright) !important;
-      box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.18), 0 10px 26px rgba(245, 158, 11, 0.2);
-    }
-
-    .badge-new {
-      background: linear-gradient(180deg, #fbbf24, #d97706);
-      color: #1c0f04;
-      border: 1px solid #fde68a;
-      font-weight: 800;
     }
 
     .partial-hint {
@@ -553,28 +347,52 @@
       font-weight: 600;
     }
 
+    /* Quick Filter Chips (2.1) */
+    .quick-chips { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+
+    .chip-btn {
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text-secondary);
+      font-family: 'Inter', sans-serif;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .chip-btn:hover { border-color: var(--accent); color: #fff; }
+    .chip-btn.active {
+      background: linear-gradient(180deg, #f59e0b 0%, #b45309 100%);
+      color: #fffbeb;
+      border-color: var(--accent-bright);
+      box-shadow: 0 4px 12px rgba(245, 158, 11, 0.25);
+    }
+
     /* Forms & Combobox */
     .form-group { margin-bottom: 14px; position: relative; }
     .form-group label { display: block; font-size: 12.5px; font-weight: 500; color: var(--text-secondary); margin-bottom: 6px; }
 
-    .file-row {
-      display: flex;
-      gap: 8px;
-      align-items: center;
-      flex-wrap: wrap;
+    .file-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .file-row input[type="file"] { flex: 1; min-width: 180px; padding: 7px 10px; }
+    .file-status { font-size: 12px; color: var(--muted); margin-top: 5px; }
+
+    /* Photo Preview Box (2.2) */
+    .photo-preview-box {
+      margin-top: 8px;
+      display: none;
+      background: #090604;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 8px;
+      text-align: center;
     }
 
-    .file-row input[type="file"] {
-      flex: 1;
-      min-width: 180px;
-      padding: 7px 10px;
-    }
-
-    .file-status {
-      font-size: 12px;
-      color: var(--muted);
-      margin-top: 5px;
-    }
+    .photo-preview-box.visible { display: block; }
+    .photo-preview-box img { max-width: 100%; max-height: 210px; border-radius: 6px; object-fit: contain; display: block; margin: 0 auto; }
+    .photo-preview-caption { font-size: 11px; color: var(--muted); margin-top: 5px; }
 
     .form-group input,
     .form-group select,
@@ -602,8 +420,7 @@
 
     .combo-list {
       position: absolute;
-      left: 0;
-      right: 0;
+      left: 0; right: 0;
       top: calc(100% + 4px);
       z-index: 40;
       background: var(--surface2);
@@ -616,59 +433,18 @@
     }
 
     .combo-list.open { display: block; }
-
-    .combo-option {
-      padding: 10px 13px;
-      font-size: 13px;
-      cursor: pointer;
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-    }
-
+    .combo-option { padding: 10px 13px; font-size: 13px; cursor: pointer; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; gap: 8px; }
     .combo-option:last-child { border-bottom: none; }
     .combo-option:hover, .combo-option.active { background: var(--accent); color: #1c0f04; font-weight: 600; }
-
     .combo-hint { font-family: 'JetBrains Mono', monospace; font-size: 10.5px; opacity: 0.9; white-space: nowrap; }
 
-    .filter-row {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      margin-bottom: 14px;
-    }
+    .filter-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+    .filter-row select, .filter-row input { width: 100%; padding: 10px 12px; border: 1px solid var(--field); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); font-size: 13px; }
+    .filter-row select:focus, .filter-row input:focus { outline: none; border-color: var(--accent-bright); }
 
-    .filter-row select,
-    .filter-row input {
-      width: 100%;
-      padding: 10px 12px;
-      border: 1px solid var(--field);
-      border-radius: var(--radius-sm);
-      background: var(--surface);
-      color: var(--text);
-      font-size: 13px;
-    }
+    .stock-low { border-left: 3.5px solid var(--bad) !important; background: linear-gradient(90deg, rgba(239, 68, 68, 0.08) 0%, var(--surface) 28%); }
 
-    .filter-row select:focus,
-    .filter-row input:focus { outline: none; border-color: var(--accent-bright); }
-
-    .stock-low {
-      border-left: 3.5px solid var(--bad) !important;
-      background: linear-gradient(90deg, rgba(239, 68, 68, 0.08) 0%, var(--surface) 28%);
-    }
-
-    .msg {
-      padding: 12px 15px;
-      border-radius: var(--radius-sm);
-      font-size: 13px;
-      font-weight: 500;
-      margin-top: 14px;
-      line-height: 1.45;
-      word-break: break-word;
-    }
-
+    .msg { padding: 12px 15px; border-radius: var(--radius-sm); font-size: 13px; font-weight: 500; margin-top: 14px; line-height: 1.45; word-break: break-word; }
     .msg:empty { display: none; }
     .msg-ok { background: var(--good-soft); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.3); }
     .msg-err { background: var(--bad-soft); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.35); }
@@ -677,137 +453,33 @@
     .muted { color: var(--muted); }
     .sm { font-size: 13px; }
 
-    .search-bar {
-      position: relative;
-      margin-bottom: 10px;
-      display: flex;
-      gap: 8px;
-      align-items: center;
-    }
-
-    .search-bar input {
-      width: 100%;
-      padding: 10.5px 12px 10.5px 38px;
-      border: 1px solid var(--field);
-      border-radius: var(--radius-sm);
-      background: var(--surface);
-      color: var(--text);
-      font-size: 14px;
-    }
-
+    .search-bar { position: relative; margin-bottom: 10px; display: flex; gap: 8px; align-items: center; }
+    .search-bar input { width: 100%; padding: 10.5px 12px 10.5px 38px; border: 1px solid var(--field); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); font-size: 14px; }
     .search-bar input:focus { outline: none; border-color: var(--accent-bright); box-shadow: 0 0 0 3px var(--accent-soft); }
-
-    .search-bar .search-icon {
-      position: absolute;
-      left: 12px;
-      top: 50%;
-      transform: translateY(-50%);
-      color: var(--accent);
-      display: flex;
-      pointer-events: none;
-    }
+    .search-bar .search-icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--accent); display: flex; pointer-events: none; }
 
     #reader { width: 100%; border-radius: var(--radius-sm); overflow: hidden; margin-bottom: 12px; background: #000; }
 
-    .empty-state {
-      text-align: center;
-      padding: 36px 20px;
-      color: var(--muted);
-      background: var(--surface);
-      border: 1px dashed var(--border-strong);
-      border-radius: var(--radius-md);
-    }
+    .empty-state { text-align: center; padding: 36px 20px; color: var(--muted); background: var(--surface); border: 1px dashed var(--border-strong); border-radius: var(--radius-md); }
 
-    .section-title {
-      font-family: 'Plus Jakarta Sans', sans-serif;
-      font-size: 11.5px;
-      font-weight: 700;
-      color: var(--accent);
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      margin: 20px 0 10px;
-    }
+    .section-title { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 11.5px; font-weight: 700; color: var(--accent); text-transform: uppercase; letter-spacing: 0.08em; margin: 20px 0 10px; }
 
-    .page-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      margin-bottom: 14px;
-      flex-wrap: wrap;
-    }
-
+    .page-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
     .page-header h2 { font-size: 19px; font-weight: 700; margin: 0; }
 
     .action-row { display: flex; gap: 10px; margin-top: 14px; }
     .action-row .btn { flex: 1; }
 
-    #cat-sections {
-      display: flex;
-      flex-direction: column;
-    }
+    #cat-sections { display: flex; flex-direction: column; }
 
     /* Modal comprobantes OC / Factura */
-    .img-modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.85);
-      z-index: 250;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-    }
-
-    .img-modal-card {
-      background: var(--surface);
-      border: 1px solid var(--border-strong);
-      border-radius: var(--radius-md);
-      padding: 14px;
-      max-width: 660px;
-      width: 100%;
-      max-height: 90vh;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-      box-shadow: var(--shadow);
-    }
-
-    .img-modal-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-    }
-
-    .img-modal-header h3 {
-      font-size: 15px;
-      margin: 0;
-      color: var(--accent-bright);
-    }
-
-    .doc-tabs {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-      align-items: center;
-    }
-
-    .img-modal-body {
-      overflow: auto;
-      text-align: center;
-      background: #090604;
-      border-radius: var(--radius-sm);
-      padding: 8px;
-    }
-
-    .img-modal-body img {
-      max-width: 100%;
-      height: auto;
-      border-radius: var(--radius-sm);
-      display: block;
-      margin: 0 auto;
-    }
+    .img-modal-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.85); z-index: 250; display: flex; align-items: center; justify-content: center; padding: 16px; }
+    .img-modal-card { background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius-md); padding: 14px; max-width: 660px; width: 100%; max-height: 90vh; display: flex; flex-direction: column; gap: 12px; box-shadow: var(--shadow); }
+    .img-modal-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .img-modal-header h3 { font-size: 15px; margin: 0; color: var(--accent-bright); }
+    .doc-tabs { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .img-modal-body { overflow: auto; text-align: center; background: #090604; border-radius: var(--radius-sm); padding: 8px; }
+    .img-modal-body img { max-width: 100%; height: auto; border-radius: var(--radius-sm); display: block; margin: 0 auto; }
 
     @media (max-width: 520px) {
       .home-grid-2x2, .filter-row, .edit-grid-2 { grid-template-columns: 1fr; }
@@ -869,6 +541,7 @@
     let S = {
       user: null,
       email: '',
+      role: 'operator', // 'admin' | 'operator'
       products: [],
       locations: [],
       movements: [],
@@ -886,6 +559,7 @@
       historyStatus: 'all',
       historyLoc: '',
       historyProv: '',
+      historyQuick: '', // '', 'today', 'week', 'diff', 'no_inv'
       selectedLocation: '',
       lowStockProducts: [],
       pendingMovements: [],
@@ -893,6 +567,7 @@
     };
 
     let html5QrCode = null;
+    const isAdmin = () => S.role === 'admin';
 
     // ============ HELPERS ============
     function setMsg(text, type = 'info') {
@@ -911,15 +586,46 @@
         && d.getDate() === now.getDate();
     }
 
-    function clearFileInput(inputEl, statusEl) {
+    function isThisWeek(dateStr) {
+      if (!dateStr) return false;
+      const d = new Date(dateStr);
+      const now = new Date();
+      const dayOfWeek = (now.getDay() + 6) % 7;
+      const startOfWeek = new Date(now.getFullYear(), now.getMonth(), now.getDate() - dayOfWeek);
+      return d >= startOfWeek;
+    }
+
+    function updatePhotoPreview(file, previewBoxEl, statusEl) {
+      if (!statusEl) return;
+      if (!file) {
+        statusEl.textContent = 'Sin foto adjunta';
+        if (previewBoxEl) {
+          previewBoxEl.classList.remove('visible');
+          previewBoxEl.innerHTML = '';
+        }
+        return;
+      }
+      statusEl.textContent = `Adjuntada: ${file.name}`;
+      if (previewBoxEl) {
+        const reader = new FileReader();
+        reader.onload = () => {
+          previewBoxEl.innerHTML = `
+            <img src="${reader.result}" alt="Vista previa">
+            <div class="photo-preview-caption">Vista previa: verifica que el texto se lea bien</div>
+          `;
+          previewBoxEl.classList.add('visible');
+        };
+        reader.readAsDataURL(file);
+      }
+    }
+
+    function clearFileInput(inputEl, statusEl, previewBoxEl) {
       if (!inputEl) return;
       inputEl.value = '';
       try {
         inputEl.files = new DataTransfer().files;
       } catch (_) {}
-      if (statusEl) {
-        statusEl.textContent = 'Sin foto adjunta';
-      }
+      updatePhotoPreview(null, previewBoxEl, statusEl);
     }
 
     function fileToCompactDataUrl(file, maxWidth = 1100, quality = 0.72) {
@@ -1008,9 +714,11 @@
                   ${esc(d.label)}
                 </button>
               `).join('') : `<span class="muted sm">${esc(current.label)}</span>`}
-              <button class="btn btn-xs btn-danger" id="btn-delete-saved-doc" type="button" style="margin-left:auto">
-                ${svg("trash", 13)} Borrar foto guardada
-              </button>
+              ${isAdmin() ? `
+                <button class="btn btn-xs btn-danger" id="btn-delete-saved-doc" type="button" style="margin-left:auto">
+                  ${svg("trash", 13)} Borrar foto guardada
+                </button>
+              ` : ''}
             </div>
             <div class="img-modal-body">
               <img src="${esc(current.url)}" alt="${esc(current.label)}">
@@ -1025,23 +733,26 @@
           });
         });
 
-        modal.querySelector('#btn-delete-saved-doc').addEventListener('click', async () => {
-          if (!confirm(`¿Seguro que quieres borrar esta foto (${current.label}) del movimiento?`)) return;
-          const delBtn = modal.querySelector('#btn-delete-saved-doc');
-          delBtn.disabled = true;
-          delBtn.textContent = "Borrando…";
-          const { error } = await sb.from('movements').update({ [current.col]: null }).eq('id', mov.id);
-          if (error) {
-            delBtn.disabled = false;
-            delBtn.textContent = "Borrar foto guardada";
-            return setMsg("No se pudo borrar la foto: " + error.message, "err");
-          }
-          mov[current.col] = null;
-          await loadAll();
-          renderHistoryListOnly();
-          setMsg("Foto borrada del movimiento.", "ok");
-          renderModalContent();
-        });
+        const delBtn = modal.querySelector('#btn-delete-saved-doc');
+        if (delBtn) {
+          delBtn.addEventListener('click', async () => {
+            if (!isAdmin()) return;
+            if (!confirm(`¿Seguro que quieres borrar esta foto (${current.label}) del movimiento?`)) return;
+            delBtn.disabled = true;
+            delBtn.textContent = "Borrando…";
+            const { error } = await sb.from('movements').update({ [current.col]: null }).eq('id', mov.id);
+            if (error) {
+              delBtn.disabled = false;
+              delBtn.textContent = "Borrar foto guardada";
+              return setMsg("No se pudo borrar la foto: " + error.message, "err");
+            }
+            mov[current.col] = null;
+            await loadAll();
+            renderHistoryListOnly();
+            setMsg("Foto borrada del movimiento.", "ok");
+            renderModalContent();
+          });
+        }
 
         modal.querySelector('#btn-close-modal').addEventListener('click', () => modal.remove());
       }
@@ -1106,6 +817,27 @@
       URL.revokeObjectURL(url);
     }
 
+    async function loadUserRole() {
+      if (!S.email) {
+        S.role = 'operator';
+        return;
+      }
+      try {
+        const { data, error } = await sb
+          .from('user_roles')
+          .select('role')
+          .eq('email', S.email.toLowerCase())
+          .maybeSingle();
+        if (!error && data && data.role === 'admin') {
+          S.role = 'admin';
+        } else {
+          S.role = 'operator';
+        }
+      } catch (_) {
+        S.role = 'operator';
+      }
+    }
+
     async function loadAll() {
       const [prods, locs, movs, provs] = await Promise.all([
         sb.from('products').select('*').order('name'),
@@ -1141,11 +873,6 @@
         .reduce((sum, m) => sum + Number(m.quantity || 0), 0);
     }
 
-    function formatDate(d) {
-      if (!d) return '';
-      return new Date(d).toLocaleDateString('es-CL', { day: '2-digit', month: 'short', year: 'numeric' });
-    }
-
     function formatDateTimeShort(d) {
       if (!d) return '';
       const dt = new Date(d);
@@ -1179,7 +906,7 @@
       if (window.location.search.includes('code=') || window.location.hash.includes('access_token=')) {
         window.history.replaceState({}, document.title, window.location.pathname);
       }
-      await loadAll();
+      await Promise.all([loadUserRole(), loadAll()]);
       renderBody();
       return true;
     }
@@ -1189,6 +916,7 @@
         await enterApp(session);
       } else if (event === 'SIGNED_OUT') {
         S.user = null;
+        S.role = 'operator';
         renderLogin();
       }
     });
@@ -1223,7 +951,7 @@
         </div>
         <main class="login-card">
           <h2>Iniciar sesión</h2>
-          <p class="muted sm" style="margin-top:2px">Usa tu correo de la empresa.</p>
+          <p class="muted sm" style="margin-top:2px">Usa tu correo autorizado.</p>
           <form id="f-pass">
             <label for="email">Correo electrónico</label>
             <input id="email" type="email" required autocomplete="email" placeholder="nombre@110km.cl" value="${esc(S.email)}">
@@ -1271,9 +999,11 @@
         if (error) setMsg("Error al conectar con Google: " + error.message, "err");
       });
     }
-
     // ============ VISTAS PRINCIPALES ============
     function renderBody() {
+      const roleLabel = isAdmin() ? 'Admin' : 'Operador';
+      const roleClass = isAdmin() ? 'role-admin' : 'role-operator';
+
       $app.innerHTML = `
         <header class="app-header">
           <div style="display:flex;align-items:center;gap:11px;min-width:0">
@@ -1281,7 +1011,10 @@
             <div style="min-width:0">
               <h1>Inventario</h1>
               <div class="sub-brand">110km</div>
-              <div class="user-info">${esc(S.email)}</div>
+              <div class="user-info">
+                <span>${esc(S.email)}</span>
+                <span class="role-pill ${roleClass}">${roleLabel}</span>
+              </div>
             </div>
           </div>
           <div style="display:flex;gap:8px;align-items:center;flex-shrink:0">
@@ -1307,6 +1040,7 @@
         stopScanner();
         await sb.auth.signOut();
         S.user = null;
+        S.role = 'operator';
         renderLogin();
       });
 
@@ -1675,6 +1409,7 @@
                 <button class="btn btn-xs btn-outline" id="btn-clear-oc-file" type="button">Quitar foto</button>
               </div>
               <div class="file-status" id="buy-oc-status">Sin foto adjunta</div>
+              <div class="photo-preview-box" id="buy-oc-preview"></div>
             </div>
             <div class="form-group">
               <label>Observación / Justificación (opcional)</label>
@@ -1687,14 +1422,15 @@
 
       const ocFileInput = document.getElementById('buy-oc-file');
       const ocFileStatus = document.getElementById('buy-oc-status');
+      const ocPreviewBox = document.getElementById('buy-oc-preview');
 
       ocFileInput.addEventListener('change', () => {
         const f = ocFileInput.files?.[0];
-        ocFileStatus.textContent = f ? `Adjuntada: ${f.name}` : 'Sin foto adjunta';
+        updatePhotoPreview(f, ocPreviewBox, ocFileStatus);
       });
 
       document.getElementById('btn-clear-oc-file').addEventListener('click', () => {
-        clearFileInput(ocFileInput, ocFileStatus);
+        clearFileInput(ocFileInput, ocFileStatus, ocPreviewBox);
         setMsg("Foto de OC quitada.", "info");
       });
 
@@ -1825,7 +1561,7 @@
         selectedProvName = '';
         selectedLocId = '';
         e.target.reset();
-        clearFileInput(ocFileInput, ocFileStatus);
+        clearFileInput(ocFileInput, ocFileStatus, ocPreviewBox);
         setMsg("Compra registrada. Quedó pendiente en 'Confirmar Llegada'.", "ok");
       });
     }
@@ -1893,11 +1629,12 @@
                   <button class="btn btn-xs btn-outline" type="button" data-clear-file="${esc(m.id)}">Quitar foto</button>
                 </div>
                 <div class="file-status" data-file-status="${esc(m.id)}">Sin foto adjunta</div>
+                <div class="photo-preview-box" data-file-preview="${esc(m.id)}"></div>
               </div>
 
               <div class="action-row">
                 <button class="btn" type="button" data-confirm="${esc(m.id)}" data-exp="${esc(expQty)}">Confirmar llegada</button>
-                <button class="btn btn-outline btn-danger" type="button" data-cancel="${esc(m.id)}">Cancelar pedido</button>
+                ${isAdmin() ? `<button class="btn btn-outline btn-danger" type="button" data-cancel="${esc(m.id)}">Cancelar pedido</button>` : ''}
               </div>
             </div>
           `;}).join('')}
@@ -1911,8 +1648,9 @@
         if (!fileInp) return;
         const id = fileInp.dataset.file;
         const stEl = document.querySelector(`[data-file-status="${id}"]`);
+        const pvEl = document.querySelector(`[data-file-preview="${id}"]`);
         const f = fileInp.files?.[0];
-        if (stEl) stEl.textContent = f ? `Adjuntada: ${f.name}` : 'Sin foto adjunta';
+        updatePhotoPreview(f, pvEl, stEl);
       });
 
       pendingList.addEventListener('input', e => {
@@ -1927,13 +1665,15 @@
           const id = clearFileBtn.dataset.clearFile;
           const fileInp = document.querySelector(`input[data-file="${id}"]`);
           const stEl = document.querySelector(`[data-file-status="${id}"]`);
-          clearFileInput(fileInp, stEl);
+          const pvEl = document.querySelector(`[data-file-preview="${id}"]`);
+          clearFileInput(fileInp, stEl, pvEl);
           setMsg("Foto de factura quitada.", "info");
           return;
         }
 
         const cancelBtn = e.target.closest('button[data-cancel]');
         if (cancelBtn) {
+          if (!isAdmin()) return setMsg("Solo un administrador puede cancelar pedidos.", "err");
           const id = cancelBtn.dataset.cancel;
           if (!confirm("¿Seguro que quieres cancelar este pedido pendiente?")) return;
           cancelBtn.disabled = true; cancelBtn.textContent = "Cancelando…";
@@ -2068,7 +1808,7 @@
         prodBox.innerHTML = prods.length === 0
           ? `<p class="muted sm">No hay productos que coincidan.</p>`
           : prods.map(p => {
-              if (S.editingProdId === p.id) {
+              if (isAdmin() && S.editingProdId === p.id) {
                 return `
                   <div class="edit-box" data-edit-prod-box="${esc(p.id)}">
                     <div class="form-group" style="margin-bottom:10px">
@@ -2102,10 +1842,12 @@
                     <h4>${esc(p.name)}</h4>
                     <p>SKU: <span class="mono">${esc(p.sku || 'Sin SKU')}</span> • Unidad: <span class="mono">${esc(p.unit || 'unid.')}</span> • Mínimo: <span class="mono">${p.min_stock || 0}</span> • Stock: <span class="mono">${calcProductStock(p.id)}</span></p>
                   </div>
-                  <div class="item-actions">
-                    <button class="btn btn-xs btn-outline" type="button" data-edit-prod="${esc(p.id)}">${svg("edit", 14)} Editar</button>
-                    <button class="btn btn-xs btn-danger" type="button" data-del-prod="${esc(p.id)}">${svg("trash", 14)} Eliminar</button>
-                  </div>
+                  ${isAdmin() ? `
+                    <div class="item-actions">
+                      <button class="btn btn-xs btn-outline" type="button" data-edit-prod="${esc(p.id)}">${svg("edit", 14)} Editar</button>
+                      <button class="btn btn-xs btn-danger" type="button" data-del-prod="${esc(p.id)}">${svg("trash", 14)} Eliminar</button>
+                    </div>
+                  ` : ''}
                 </div>
               `;
             }).join('');
@@ -2116,7 +1858,7 @@
         provBox.innerHTML = provs.length === 0
           ? `<p class="muted sm">No hay proveedores que coincidan.</p>`
           : provs.map(pr => {
-              if (S.editingProvId === pr.id) {
+              if (isAdmin() && S.editingProvId === pr.id) {
                 return `
                   <div class="edit-box">
                     <div class="form-group" style="margin-bottom:10px">
@@ -2133,10 +1875,12 @@
               return `
                 <div class="list-item">
                   <div class="info"><h4>${esc(pr.name)}</h4></div>
-                  <div class="item-actions">
-                    <button class="btn btn-xs btn-outline" type="button" data-edit-prov="${esc(pr.id)}">${svg("edit", 14)} Editar</button>
-                    <button class="btn btn-xs btn-danger" type="button" data-del-prov="${esc(pr.id)}">${svg("trash", 14)} Eliminar</button>
-                  </div>
+                  ${isAdmin() ? `
+                    <div class="item-actions">
+                      <button class="btn btn-xs btn-outline" type="button" data-edit-prov="${esc(pr.id)}">${svg("edit", 14)} Editar</button>
+                      <button class="btn btn-xs btn-danger" type="button" data-del-prov="${esc(pr.id)}">${svg("trash", 14)} Eliminar</button>
+                    </div>
+                  ` : ''}
                 </div>
               `;
             }).join('');
@@ -2147,7 +1891,7 @@
         locBox.innerHTML = locs.length === 0
           ? `<p class="muted sm">No hay bodegas / destinos que coincidan.</p>`
           : locs.map(l => {
-              if (S.editingLocId === l.id) {
+              if (isAdmin() && S.editingLocId === l.id) {
                 return `
                   <div class="edit-box">
                     <div class="form-group" style="margin-bottom:10px">
@@ -2164,10 +1908,12 @@
               return `
                 <div class="list-item">
                   <div class="info"><h4>${esc(l.name)}</h4></div>
-                  <div class="item-actions">
-                    <button class="btn btn-xs btn-outline" type="button" data-edit-loc="${esc(l.id)}">${svg("edit", 14)} Editar</button>
-                    <button class="btn btn-xs btn-danger" type="button" data-del-loc="${esc(l.id)}">${svg("trash", 14)} Eliminar</button>
-                  </div>
+                  ${isAdmin() ? `
+                    <div class="item-actions">
+                      <button class="btn btn-xs btn-outline" type="button" data-edit-loc="${esc(l.id)}">${svg("edit", 14)} Editar</button>
+                      <button class="btn btn-xs btn-danger" type="button" data-del-loc="${esc(l.id)}">${svg("trash", 14)} Eliminar</button>
+                    </div>
+                  ` : ''}
                 </div>
               `;
             }).join('');
@@ -2338,6 +2084,7 @@
       });
 
       document.getElementById('cat-products').addEventListener('click', async e => {
+        if (!isAdmin()) return;
         const editBtn = e.target.closest('button[data-edit-prod]');
         if (editBtn) {
           S.editingProdId = editBtn.dataset.editProd;
@@ -2411,6 +2158,7 @@
       });
 
       document.getElementById('cat-providers').addEventListener('click', async e => {
+        if (!isAdmin()) return;
         const editBtn = e.target.closest('button[data-edit-prov]');
         if (editBtn) {
           S.editingProvId = editBtn.dataset.editProv;
@@ -2464,6 +2212,7 @@
       });
 
       document.getElementById('cat-locations').addEventListener('click', async e => {
+        if (!isAdmin()) return;
         const editBtn = e.target.closest('button[data-edit-loc]');
         if (editBtn) {
           S.editingLocId = editBtn.dataset.editLoc;
@@ -2543,6 +2292,19 @@
         if (S.historyStatus !== 'all' && m.status !== S.historyStatus) return false;
         if (S.historyLoc && m.location_id !== S.historyLoc) return false;
         if (S.historyProv && norm(m.provider_name) !== norm(S.historyProv)) return false;
+
+        if (S.historyQuick === 'today' && !isToday(m.created_at)) return false;
+        if (S.historyQuick === 'week' && !isThisWeek(m.created_at)) return false;
+        if (S.historyQuick === 'diff') {
+          if (m.status !== 'received') return false;
+          const cantOc = Number(m.expected_qty ?? m.quantity ?? 0);
+          const cantRec = Number(m.quantity ?? 0);
+          if (cantRec === cantOc) return false;
+        }
+        if (S.historyQuick === 'no_inv') {
+          if (m.status !== 'received' || m.invoice_url) return false;
+        }
+
         if (!q) return true;
         const haystack = [
           m.products?.name,
@@ -2660,6 +2422,12 @@
 
     function renderHistory(el) {
       const provOptions = getProviderFilterOptions();
+      const chips = [
+        { key: 'today', label: 'Hoy' },
+        { key: 'week', label: 'Esta semana' },
+        { key: 'diff', label: 'Con discrepancia' },
+        { key: 'no_inv', label: 'Sin factura adjunta' }
+      ];
 
       el.innerHTML = `
         <div class="page-header">
@@ -2670,6 +2438,11 @@
           </div>
         </div>
         <div class="kpi-strip" id="history-kpis"></div>
+        <div class="quick-chips" id="hist-chips">
+          ${chips.map(c => `
+            <button type="button" class="chip-btn ${S.historyQuick === c.key ? 'active' : ''}" data-qchip="${c.key}">${c.label}</button>
+          `).join('')}
+        </div>
         <div class="search-bar">
           <span class="search-icon">${svg("search", 16)}</span>
           <input id="hist-search" type="text" placeholder="Buscar producto, proveedor, N° OC o factura..." value="${esc(S.historySearch)}">
@@ -2697,11 +2470,23 @@
 
       renderHistoryListOnly();
 
+      document.getElementById('hist-chips').addEventListener('click', e => {
+        const chipBtn = e.target.closest('button[data-qchip]');
+        if (!chipBtn) return;
+        const key = chipBtn.dataset.qchip;
+        S.historyQuick = S.historyQuick === key ? '' : key;
+        document.querySelectorAll('#hist-chips .chip-btn').forEach(b => {
+          b.classList.toggle('active', b.dataset.qchip === S.historyQuick);
+        });
+        renderHistoryListOnly();
+      });
+
       document.getElementById('btn-clear-hist').addEventListener('click', () => {
         S.historySearch = '';
         S.historyStatus = 'all';
         S.historyLoc = '';
         S.historyProv = '';
+        S.historyQuick = '';
         renderBody();
       });
 
