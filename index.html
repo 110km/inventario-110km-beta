@@ -1786,6 +1786,10 @@
 
         let ocUrl = null;
         const ocFile = ocFileInput.files?.[0];
+if (!ocFile) {
+  const okSinOc = confirm("¿Seguro/a que quieres enviarlo sin imagen de orden de compra?");
+  if (!okSinOc) return;
+}
         if (ocFile) {
           try {
             ocUrl = await fileToCompactDataUrl(ocFile);
@@ -1967,6 +1971,11 @@
             if (!note) note = tag;
             else if (!note.toLowerCase().includes('saldo pendiente')) note = `${note} ${tag}`;
           }
+          const hasInvoicePhoto = Boolean(fileInput && fileInput.files && fileInput.files[0]);
+if (!hasInvoicePhoto) {
+  const okSinFactura = confirm("¿Seguro/a que quieres aceptarlo sin adjuntar la factura?");
+  if (!okSinFactura) return;
+}
 
           confirmBtn.disabled = true; confirmBtn.textContent = "Guardando…";
           let invoice_url = null;
