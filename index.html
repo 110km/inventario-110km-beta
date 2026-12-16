@@ -1372,10 +1372,8 @@
       });
     }
 
-    function renderBuy(el) {
-      let selectedProdId = '';
-      let selectedProvName = '';
-      let selectedLocId = '';
+  function renderBuy(el) {
+      let rowCounter = 0;
 
       el.innerHTML = `
         <div class="page-header">
@@ -1384,28 +1382,32 @@
         <div class="card">
           <form id="f-buy">
             <div class="form-group">
-              <label>Producto *</label>
-              <input id="buy-prod-text" type="text" autocomplete="off" required placeholder="Empieza a escribir para autocompletar...">
-              <div id="buy-prod-list" class="combo-list"></div>
-            </div>
-            <div class="form-group">
-              <label>Proveedor *</label>
-              <input id="buy-prov-text" type="text" autocomplete="off" required placeholder="Empieza a escribir proveedor...">
-              <div id="buy-prov-list" class="combo-list"></div>
-            </div>
-            <div class="form-group">
-              <label>Bodega / Destino *</label>
-              <input id="buy-loc-text" type="text" autocomplete="off" required placeholder="Empieza a escribir bodega o planta...">
-              <div id="buy-loc-list" class="combo-list"></div>
-            </div>
-            <div class="form-group">
-              <label>Cantidad comprada / pedida (Cant. OC) *</label>
-              <input id="buy-qty" type="number" min="1" step="any" required placeholder="Ej: 50">
-            </div>
-            <div class="form-group">
               <label>N° Orden de Compra / OC *</label>
               <input id="buy-oc" type="text" required placeholder="Ej: OC-1024">
             </div>
+
+            <div class="form-group">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap">
+                <label style="margin:0">Cuadrícula de Productos *</label>
+                <button class="btn btn-xs btn-outline" id="btn-add-buy-row" type="button">+ Agregar fila</button>
+              </div>
+
+              <div style="overflow-x:auto;border:1px solid var(--border,#e5e7eb);border-radius:10px">
+                <table style="width:100%;min-width:680px;border-collapse:collapse;font-size:13px">
+                  <thead>
+                    <tr style="background:rgba(0,0,0,.04);text-align:left">
+                      <th style="padding:9px 10px;border-bottom:1px solid var(--border,#e5e7eb);width:32%">Producto</th>
+                      <th style="padding:9px 10px;border-bottom:1px solid var(--border,#e5e7eb);width:26%">Proveedor</th>
+                      <th style="padding:9px 10px;border-bottom:1px solid var(--border,#e5e7eb);width:22%">Bodega / Destino</th>
+                      <th style="padding:9px 10px;border-bottom:1px solid var(--border,#e5e7eb);width:12%">Cantidad</th>
+                      <th style="padding:9px 10px;border-bottom:1px solid var(--border,#e5e7eb);width:8%;text-align:center">Acción</th>
+                    </tr>
+                  </thead>
+                  <tbody id="buy-grid-body"></tbody>
+                </table>
+              </div>
+            </div>
+
             <div class="form-group">
               <label>Foto de Orden de Compra / OC (opcional)</label>
               <div class="file-row">
@@ -1424,6 +1426,122 @@
         </div>
       `;
 
+      const gridBody = document.getElementById('buy-grid-body');
+      const rowState = new Map();
+
+      function refreshRemoveButtons() {
+        const rows = gridBody.querySelectorAll('tr[data-row-idx]');
+        rows.forEach(tr => {
+          const rmBtn = tr.querySelector('[data-remove-buy-row]');
+          if (rmBtn) rmBtn.style.display = rows.length > 1 ? 'inline-flex' : 'none';
+        });
+      }
+
+      function addGridRow() {
+        const idx = ++rowCounter;
+        rowState.set(idx, { productId: '', providerName: '', locationId: '' });
+
+        const tr = document.createElement('tr');
+        tr.dataset.rowIdx = String(idx);
+        tr.style.borderBottom = '1px solid var(--border,#e5e7eb)';
+
+        tr.innerHTML = `
+          <td style="padding:7px 8px;vertical-align:top;position:relative">
+            <input type="text" autocomplete="off" required data-grid-prod="${idx}" placeholder="Producto o SKU...">
+            <div class="combo-list" data-grid-prod-list="${idx}"></div>
+          </td>
+          <td style="padding:7px 8px;vertical-align:top;position:relative">
+            <input type="text" autocomplete="off" required data-grid-prov="${idx}" placeholder="Proveedor...">
+            <div class="combo-list" data-grid-prov-list="${idx}"></div>
+          </td>
+          <td style="padding:7px 8px;vertical-align:top;position:relative">
+            <input type="text" autocomplete="off" required data-grid-loc="${idx}" placeholder="Bodega / destino...">
+            <div class="combo-list" data-grid-loc-list="${idx}"></div>
+          </td>
+          <td style="padding:7px 8px;vertical-align:top">
+            <input type="number" min="1" step="any" required data-grid-qty="${idx}" placeholder="Cant.">
+          </td>
+          <td style="padding:7px 8px;vertical-align:middle;text-align:center">
+            <button class="btn btn-xs btn-outline btn-danger" type="button" data-remove-buy-row="${idx}" title="Quitar fila">×</button>
+          </td>
+        `;
+
+        gridBody.appendChild(tr);
+
+        const pInp = tr.querySelector(`[data-grid-prod="${idx}"]`);
+        const pLst = tr.querySelector(`[data-grid-prod-list="${idx}"]`);
+        attachAutocomplete(
+          pInp,
+          pLst,
+          () => S.products.map(p => ({
+            id: p.id,
+            value: p.name,
+            searchText: `${p.name} ${p.sku || ''}`,
+            html: `${esc(p.name)} ${p.sku ? '<span style="opacity:.75">(' + esc(p.sku) + ')</span>' : ''}`
+          })),
+          item => {
+            const cur = rowState.get(idx) || { productId: '', providerName: '', locationId: '' };
+            cur.productId = item ? item.id : '';
+            rowState.set(idx, cur);
+          }
+        );
+
+        const prInp = tr.querySelector(`[data-grid-prov="${idx}"]`);
+        const prLst = tr.querySelector(`[data-grid-prov-list="${idx}"]`);
+        attachAutocomplete(
+          prInp,
+          prLst,
+          () => S.providers.map(pr => ({
+            id: pr.id,
+            value: pr.name,
+            searchText: pr.name,
+            html: esc(pr.name)
+          })),
+          item => {
+            const cur = rowState.get(idx) || { productId: '', providerName: '', locationId: '' };
+            cur.providerName = item ? item.value : '';
+            rowState.set(idx, cur);
+          }
+        );
+
+        const lInp = tr.querySelector(`[data-grid-loc="${idx}"]`);
+        const lLst = tr.querySelector(`[data-grid-loc-list="${idx}"]`);
+        attachAutocomplete(
+          lInp,
+          lLst,
+          () => S.locations.map(l => ({
+            id: l.id,
+            value: l.name,
+            searchText: l.name,
+            html: esc(l.name)
+          })),
+          item => {
+            const cur = rowState.get(idx) || { productId: '', providerName: '', locationId: '' };
+            cur.locationId = item ? item.id : '';
+            rowState.set(idx, cur);
+          }
+        );
+
+        refreshRemoveButtons();
+        if (idx > 1) pInp.focus();
+      }
+
+      addGridRow();
+
+      document.getElementById('btn-add-buy-row').addEventListener('click', () => {
+        addGridRow();
+      });
+
+      gridBody.addEventListener('click', e => {
+        const rmBtn = e.target.closest('button[data-remove-buy-row]');
+        if (!rmBtn) return;
+        const idx = Number(rmBtn.dataset.removeBuyRow);
+        const tr = gridBody.querySelector(`tr[data-row-idx="${idx}"]`);
+        if (tr) tr.remove();
+        rowState.delete(idx);
+        refreshRemoveButtons();
+      });
+
       const ocFileInput = document.getElementById('buy-oc-file');
       const ocFileStatus = document.getElementById('buy-oc-status');
       const ocPreviewBox = document.getElementById('buy-oc-preview');
@@ -1438,86 +1556,77 @@
         setMsg("Foto de OC quitada.", "info");
       });
 
-      const prodInput = document.getElementById('buy-prod-text');
-      const prodList = document.getElementById('buy-prod-list');
-      attachAutocomplete(
-        prodInput,
-        prodList,
-        () => S.products.map(p => ({
-          id: p.id,
-          value: p.name,
-          searchText: `${p.name} ${p.sku || ''}`,
-          html: `${esc(p.name)} ${p.sku ? '<span style="opacity:.75">(' + esc(p.sku) + ')</span>' : ''}`
-        })),
-        item => { selectedProdId = item ? item.id : ''; }
-      );
-
-      const provInput = document.getElementById('buy-prov-text');
-      const provList = document.getElementById('buy-prov-list');
-      attachAutocomplete(
-        provInput,
-        provList,
-        () => S.providers.map(pr => ({
-          id: pr.id,
-          value: pr.name,
-          searchText: pr.name,
-          html: esc(pr.name)
-        })),
-        item => { selectedProvName = item ? item.value : ''; }
-      );
-
-      const locInput = document.getElementById('buy-loc-text');
-      const locList = document.getElementById('buy-loc-list');
-      attachAutocomplete(
-        locInput,
-        locList,
-        () => S.locations.map(l => ({
-          id: l.id,
-          value: l.name,
-          searchText: l.name,
-          html: esc(l.name)
-        })),
-        item => { selectedLocId = item ? item.id : ''; }
-      );
-
       document.addEventListener('click', e => {
-        if (!e.target.closest('.form-group')) {
-          prodList.classList.remove('open');
-          provList.classList.remove('open');
-          locList.classList.remove('open');
+        if (!e.target.closest('td')) {
+          document.querySelectorAll('.combo-list.open').forEach(c => c.classList.remove('open'));
         }
       });
 
       document.getElementById('f-buy').addEventListener('submit', async e => {
         e.preventDefault();
 
-        if (!selectedProdId) {
-          const exactP = S.products.find(p => norm(p.name) === norm(prodInput.value));
-          if (exactP) selectedProdId = exactP.id;
-        }
-        if (!selectedProdId) {
-          return setMsg("Selecciona un producto válido de la lista.", "err");
-        }
-
-        if (!selectedProvName) {
-          const exactPr = S.providers.find(pr => norm(pr.name) === norm(provInput.value));
-          if (exactPr) selectedProvName = exactPr.name;
-        }
-        if (!selectedProvName) {
-          return setMsg("Debes seleccionar un proveedor válido de la lista (o agregarlo primero en Catálogo).", "err");
-        }
-
-        if (!selectedLocId) {
-          const exactL = S.locations.find(l => norm(l.name) === norm(locInput.value));
-          if (exactL) selectedLocId = exactL.id;
-        }
-        if (!selectedLocId) {
-          return setMsg("Selecciona una bodega / destino válida de la lista.", "err");
-        }
-
         const ocRef = document.getElementById('buy-oc').value.trim();
         if (!ocRef) {
           return setMsg("Debes ingresar el N° de Orden de Compra (OC).", "err");
+        }
+
+        const trList = Array.from(gridBody.querySelectorAll('tr[data-row-idx]'));
+        if (trList.length === 0) {
+          return setMsg("Agrega al menos un producto a la cuadrícula.", "err");
+        }
+
+        const parsedRows = [];
+        for (const tr of trList) {
+          const idx = Number(tr.dataset.rowIdx);
+          const st = rowState.get(idx) || { productId: '', providerName: '', locationId: '' };
+
+          const pInp = tr.querySelector(`[data-grid-prod="${idx}"]`);
+          const prInp = tr.querySelector(`[data-grid-prov="${idx}"]`);
+          const lInp = tr.querySelector(`[data-grid-loc="${idx}"]`);
+          const qInp = tr.querySelector(`[data-grid-qty="${idx}"]`);
+
+          let prodId = st.productId;
+          if (!prodId) {
+            const exactP = S.products.find(p => norm(p.name) === norm(pInp.value));
+            if (exactP) prodId = exactP.id;
+          }
+          if (!prodId) {
+            pInp.focus();
+            return setMsg(`Selecciona un producto válido en la fila #${idx}.`, "err");
+          }
+
+          let provName = st.providerName;
+          if (!provName) {
+            const exactPr = S.providers.find(pr => norm(pr.name) === norm(prInp.value));
+            if (exactPr) provName = exactPr.name;
+          }
+          if (!provName) {
+            prInp.focus();
+            return setMsg(`Selecciona un proveedor válido en la fila #${idx}.`, "err");
+          }
+
+          let locId = st.locationId;
+          if (!locId) {
+            const exactL = S.locations.find(l => norm(l.name) === norm(lInp.value));
+            if (exactL) locId = exactL.id;
+          }
+          if (!locId) {
+            lInp.focus();
+            return setMsg(`Selecciona una bodega / destino válida en la fila #${idx}.`, "err");
+          }
+
+          const qty = Number(qInp.value);
+          if (!qty || qty <= 0) {
+            qInp.focus();
+            return setMsg(`Ingresa una cantidad válida mayor a 0 en la fila #${idx}.`, "err");
+          }
+
+          parsedRows.push({
+            product_id: prodId,
+            provider_name: provName,
+            location_id: locId,
+            qty
+          });
         }
 
         const ocFile = ocFileInput.files?.[0];
@@ -1539,34 +1648,37 @@
           }
         }
 
-        const qty = Number(document.getElementById('buy-qty').value);
         const noteText = document.getElementById('buy-note').value.trim() || null;
 
-        const payload = {
-          product_id: selectedProdId,
-          location_id: selectedLocId,
-          kind: 'in',
-          status: 'pending',
-          quantity: qty,
-          expected_qty: qty,
-          provider_name: selectedProvName,
-          oc_ref: ocRef,
-          note: noteText,
-          created_by: S.email
-        };
-        if (ocUrl) payload.oc_url = ocUrl;
+        const rowsToInsert = parsedRows.map(r => {
+          const payload = {
+            product_id: r.product_id,
+            location_id: r.location_id,
+            kind: 'in',
+            status: 'pending',
+            quantity: r.qty,
+            expected_qty: r.qty,
+            provider_name: r.provider_name,
+            oc_ref: ocRef,
+            note: noteText,
+            created_by: S.email
+          };
+          if (ocUrl) payload.oc_url = ocUrl;
+          return payload;
+        });
 
-        const { error } = await sb.from('movements').insert(payload);
+        const { error } = await sb.from('movements').insert(rowsToInsert);
         btn.disabled = false;
 
         if (error) return setMsg("Error al guardar: " + error.message, "err");
         await loadAll();
-        selectedProdId = '';
-        selectedProvName = '';
-        selectedLocId = '';
         e.target.reset();
         clearFileInput(ocFileInput, ocFileStatus, ocPreviewBox);
-        setMsg("Compra registrada. Quedó pendiente en 'Confirmar Llegada'.", "ok");
+        gridBody.innerHTML = '';
+        rowState.clear();
+        rowCounter = 0;
+        addGridRow();
+        setMsg(`Compra guardada con ${rowsToInsert.length} fila(s) en 'Confirmar Llegada'.`, "ok");
       });
     }
 
