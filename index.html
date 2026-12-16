@@ -914,7 +914,6 @@
     function clearFileInput(inputEl, statusEl) {
       if (!inputEl) return;
       inputEl.value = '';
-      // En algunos navegadores asignar un nuevo DataTransfer limpia mejor la FileList
       try {
         inputEl.files = new DataTransfer().files;
       } catch (_) {}
@@ -1781,10 +1780,7 @@
           return setMsg("Debes ingresar el N° de Orden de Compra (OC).", "err");
         }
 
-        const btn = e.target.querySelector('button[type=submit]');
-        btn.disabled = true; setMsg("Registrando compra…", "info");
-
-const ocFile = ocFileInput.files?.[0];
+        const ocFile = ocFileInput.files?.[0];
         if (!ocFile) {
           const okSinOc = confirm("¿Seguro/a que quieres enviarlo sin imagen de orden de compra?");
           if (!okSinOc) return;
@@ -1969,7 +1965,7 @@ const ocFile = ocFileInput.files?.[0];
             return setMsg("Debes ingresar el N° de Factura o Guía de Despacho para confirmar la llegada.", "err");
           }
 
-if (real_qty < expQty) {
+          if (real_qty < expQty) {
             const saldo = expQty - real_qty;
             const tag = `[Saldo pendiente: ${saldo}]`;
             if (!note) note = tag;
@@ -1983,6 +1979,7 @@ if (real_qty < expQty) {
           }
 
           confirmBtn.disabled = true; confirmBtn.textContent = "Guardando…";
+          let invoice_url = null;
 
           if (fileInput && fileInput.files && fileInput.files[0]) {
             try {
