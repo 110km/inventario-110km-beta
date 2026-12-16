@@ -1372,7 +1372,7 @@
       });
     }
 
-  function renderBuy(el) {
+function renderBuy(el) {
       let rowCounter = 0;
 
       el.innerHTML = `
@@ -1381,26 +1381,26 @@
         </div>
         <div class="card">
           <form id="f-buy">
-            <div class="form-group">
+            <div class="form-group" style="margin-bottom:18px">
               <label>N° Orden de Compra / OC *</label>
               <input id="buy-oc" type="text" required placeholder="Ej: OC-1024">
             </div>
 
-            <div class="form-group">
-              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap">
+            <div class="form-group" style="margin-bottom:20px">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px;flex-wrap:wrap">
                 <label style="margin:0">Cuadrícula de Productos *</label>
                 <button class="btn btn-xs btn-outline" id="btn-add-buy-row" type="button">+ Agregar fila</button>
               </div>
 
-              <div style="overflow-x:auto;border:1px solid var(--border,#e5e7eb);border-radius:10px">
-                <table style="width:100%;min-width:680px;border-collapse:collapse;font-size:13px">
+              <div style="overflow-x:auto;border:1px solid var(--border,#e5e7eb);border-radius:12px;padding:6px">
+                <table style="width:100%;min-width:840px;border-collapse:separate;border-spacing:0 8px;font-size:13.5px">
                   <thead>
                     <tr style="background:rgba(0,0,0,.04);text-align:left">
-                      <th style="padding:9px 10px;border-bottom:1px solid var(--border,#e5e7eb);width:32%">Producto</th>
-                      <th style="padding:9px 10px;border-bottom:1px solid var(--border,#e5e7eb);width:26%">Proveedor</th>
-                      <th style="padding:9px 10px;border-bottom:1px solid var(--border,#e5e7eb);width:22%">Bodega / Destino</th>
-                      <th style="padding:9px 10px;border-bottom:1px solid var(--border,#e5e7eb);width:12%">Cantidad</th>
-                      <th style="padding:9px 10px;border-bottom:1px solid var(--border,#e5e7eb);width:8%;text-align:center">Acción</th>
+                      <th style="padding:11px 12px;border-radius:8px 0 0 8px;width:31%">Producto</th>
+                      <th style="padding:11px 12px;width:25%">Proveedor</th>
+                      <th style="padding:11px 12px;width:23%">Bodega / Destino</th>
+                      <th style="padding:11px 12px;width:13%">Cantidad</th>
+                      <th style="padding:11px 12px;border-radius:0 8px 8px 0;width:8%;text-align:center">Quitar</th>
                     </tr>
                   </thead>
                   <tbody id="buy-grid-body"></tbody>
@@ -1408,7 +1408,7 @@
               </div>
             </div>
 
-            <div class="form-group">
+            <div class="form-group" style="margin-bottom:18px">
               <label>Foto de Orden de Compra / OC (opcional)</label>
               <div class="file-row">
                 <input id="buy-oc-file" type="file" accept="image/*">
@@ -1417,7 +1417,7 @@
               <div class="file-status" id="buy-oc-status">Sin foto adjunta</div>
               <div class="photo-preview-box" id="buy-oc-preview"></div>
             </div>
-            <div class="form-group">
+            <div class="form-group" style="margin-bottom:18px">
               <label>Observación / Justificación (opcional)</label>
               <textarea id="buy-note" placeholder="Detalle de entrega..."></textarea>
             </div>
@@ -1443,25 +1443,28 @@
 
         const tr = document.createElement('tr');
         tr.dataset.rowIdx = String(idx);
-        tr.style.borderBottom = '1px solid var(--border,#e5e7eb)';
+        tr.style.background = 'rgba(0,0,0,.015)';
+
+        const cellStyle = 'padding:10px 10px;vertical-align:top;position:relative;border-top:1px solid var(--border,#e5e7eb);border-bottom:1px solid var(--border,#e5e7eb)';
+        const inputStyle = 'min-height:38px;padding:8px 10px';
 
         tr.innerHTML = `
-          <td style="padding:7px 8px;vertical-align:top;position:relative">
-            <input type="text" autocomplete="off" required data-grid-prod="${idx}" placeholder="Producto o SKU...">
+          <td style="${cellStyle};border-left:1px solid var(--border,#e5e7eb);border-radius:10px 0 0 10px">
+            <input type="text" autocomplete="off" required style="${inputStyle}" data-grid-prod="${idx}" placeholder="Producto o SKU...">
             <div class="combo-list" data-grid-prod-list="${idx}"></div>
           </td>
-          <td style="padding:7px 8px;vertical-align:top;position:relative">
-            <input type="text" autocomplete="off" required data-grid-prov="${idx}" placeholder="Proveedor...">
+          <td style="${cellStyle}">
+            <input type="text" autocomplete="off" required style="${inputStyle}" data-grid-prov="${idx}" placeholder="Proveedor...">
             <div class="combo-list" data-grid-prov-list="${idx}"></div>
           </td>
-          <td style="padding:7px 8px;vertical-align:top;position:relative">
-            <input type="text" autocomplete="off" required data-grid-loc="${idx}" placeholder="Bodega / destino...">
+          <td style="${cellStyle}">
+            <input type="text" autocomplete="off" required style="${inputStyle}" data-grid-loc="${idx}" placeholder="Bodega / destino...">
             <div class="combo-list" data-grid-loc-list="${idx}"></div>
           </td>
-          <td style="padding:7px 8px;vertical-align:top">
-            <input type="number" min="1" step="any" required data-grid-qty="${idx}" placeholder="Cant.">
+          <td style="${cellStyle}">
+            <input type="number" min="1" step="any" required style="${inputStyle}" data-grid-qty="${idx}" placeholder="Cant.">
           </td>
-          <td style="padding:7px 8px;vertical-align:middle;text-align:center">
+          <td style="${cellStyle};border-right:1px solid var(--border,#e5e7eb);border-radius:0 10px 10px 0;vertical-align:middle;text-align:center">
             <button class="btn btn-xs btn-outline btn-danger" type="button" data-remove-buy-row="${idx}" title="Quitar fila">×</button>
           </td>
         `;
