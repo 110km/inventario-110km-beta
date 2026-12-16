@@ -1703,65 +1703,232 @@ function renderBuy(el) {
       }
     }
 
-    function renderArrive(el) {
+function renderArrive(el) {
+      const groupedMap = new Map();
+      S.pendingMovements.forEach(m => {
+        const key = (m.oc_ref && String(m.oc_ref).trim()) ? String(m.oc_ref).trim() : `__single_${m.id}`;
+        if (!groupedMap.has(key)) {
+          groupedMap.set(key, {
+            key,
+            oc_ref: m.oc_ref || '',
+            provider_name: m.provider_name || '',
+            location_name: m.locations?.name || 'Sin bodega',
+            created_at: m.created_at,
+            note: m.note || '',
+            invoice_ref: m.invoice_ref || '',
+            items: []
+          });
+        }
+        groupedMap.get(key).items.push(m);
+      });
+
+      const groups = Array.from(groupedMap.values());
+
       el.innerHTML = `
         <div class="page-header">
           <h2>Pedidos Pendientes de Llegada</h2>
         </div>
         <div id="pending-list">
-          ${S.pendingMovements.length === 0 ? `
+          ${groups.length === 0 ? `
             <div class="empty-state">
               <p>No hay compras pendientes por recibir.</p>
             </div>
-          ` : S.pendingMovements.map(m => {
-            const expQty = Number(m.expected_qty ?? m.quantity ?? 0);
-            const unit = m.products?.unit || 'unid.';
+          ` : groups.map(g => {
+            const firstId = g.items[0].id;
+            const allIds = g.items.map(x => x.id).join(',');
             return `
-            <div class="card">
+            <div class="card" data-group-key="${esc(g.key)}">
               <div style="display:flex;justify-content:space-between;align-items:start;gap:10px;margin-bottom:12px">
                 <div>
-                  <h3 style="margin:0 0 4px">${esc(m.products?.name || 'Producto')}</h3>
-                  <p>Bodega / Destino: <strong>${esc(m.locations?.name || 'Sin bodega')}</strong> • ${formatDateTimeShort(m.created_at)}</p>
-                  ${m.provider_name ? `<p>Proveedor: <strong>${esc(m.provider_name)}</strong> ${m.oc_ref ? '• OC: <span class="mono">' + esc(m.oc_ref) + '</span>' : ''}</p>` : (m.oc_ref ? `<p>OC: <span class="mono">${esc(m.oc_ref)}</span></p>` : '')}
-                  ${m.note ? `<p>Nota: ${esc(m.note)}</p>` : ''}
+                  <h3 style="margin:0 0 4px">${g.oc_ref ? 'OC: <span class="mono">' + esc(g.oc_ref) + '</span>' : 'Pedido pendiente'}</h3>
+                  <p>Bodega / Destino: <strong>${esc(g.location_name)}</strong> • ${formatDateTimeShort(g.created_at)}</p>
+                  ${g.provider_name ? `<p>Proveedor: <strong>${esc(g.provider_name)}</strong></p>` : ''}
+                  ${g.note ? `<p>Nota: ${esc(g.note)}</p>` : ''}
                 </div>
-                <span class="badge badge-yellow">Cant. OC: ${expQty} ${esc(unit)}</span>
+                <span class="badge badge-yellow">${g.items.length} producto(s)</span>
               </div>
 
-              <div class="form-group">
-                <label>Cantidad real recibida *</label>
-                <input type="number" min="1" step="any" data-qty="${esc(m.id)}" data-exp-input="${esc(expQty)}" value="${esc(expQty)}">
-                <div class="partial-hint" data-partial-hint="${esc(m.id)}" style="display:none"></div>
-              </div>
+              ${g.items.map(m => {
+                const expQty = Number(m.expected_qty ?? m.quantity ?? 0);
+                const unit = m.products?.unit || 'unid.';
+                return `
+                  <div style="border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:12px;background:rgba(0,0,0,.15)">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px">
+                      <strong>${esc(m.products?.name || 'Producto')}</strong>
+                      <span class="badge badge-muted">Cant. OC: ${expQty} ${esc(unit)}</span>
+                    </div>
+                    <div class="form-group" style="margin-bottom:0">
+                      <label>Cantidad real recibida *</label>
+                      <input type="number" min="0" step="any" data-qty="${esc(m.id)}" data-exp-input="${esc(expQty)}" value="${esc(expQty)}">
+                      <div class="partial-hint" data-partial-hint="${esc(m.id)}" style="display:none"></div>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
 
               <div class="form-group">
                 <label>N° Factura o Guía de Despacho *</label>
-                <input type="text" required data-inv="${esc(m.id)}" value="${esc(m.invoice_ref || '')}" placeholder="Ej: Factura 8832 o Guía 412">
+                <input type="text" required data-inv="${esc(firstId)}" value="${esc(g.invoice_ref)}" placeholder="Ej: Factura 8832 o Guía 412">
               </div>
 
               <div class="form-group">
                 <label>Observación / Justificación (si hay diferencia)</label>
-                <input type="text" data-obs="${esc(m.id)}" value="${esc(m.note || '')}" placeholder="Ej: Llegaron 2 menos">
+                <input type="text" data-obs="${esc(firstId)}" value="${esc(g.note)}" placeholder="Ej: Llegaron 2 menos en un ítem">
               </div>
 
               <div class="form-group">
                 <label>Foto de factura/guía (opcional)</label>
                 <div class="file-row">
-                  <input type="file" accept="image/*" data-file="${esc(m.id)}">
-                  <button class="btn btn-xs btn-outline" type="button" data-clear-file="${esc(m.id)}">Quitar foto</button>
+                  <input type="file" accept="image/*" data-file="${esc(firstId)}">
+                  <button class="btn btn-xs btn-outline" type="button" data-clear-file="${esc(firstId)}">Quitar foto</button>
                 </div>
-                <div class="file-status" data-file-status="${esc(m.id)}">Sin foto adjunta</div>
-                <div class="photo-preview-box" data-file-preview="${esc(m.id)}"></div>
+                <div class="file-status" data-file-status="${esc(firstId)}">Sin foto adjunta</div>
+                <div class="photo-preview-box" data-file-preview="${esc(firstId)}"></div>
               </div>
 
               <div class="action-row">
-                <button class="btn" type="button" data-confirm="${esc(m.id)}" data-exp="${esc(expQty)}">Confirmar llegada</button>
-                ${isAdmin() ? `<button class="btn btn-outline btn-danger" type="button" data-cancel="${esc(m.id)}">Cancelar pedido</button>` : ''}
+                <button class="btn" type="button" data-confirm-group="${esc(allIds)}" data-lead-id="${esc(firstId)}">Confirmar llegada completa</button>
+                ${isAdmin() ? `<button class="btn btn-outline btn-danger" type="button" data-cancel-group="${esc(allIds)}">Cancelar pedido</button>` : ''}
               </div>
             </div>
           `;}).join('')}
         </div>
       `;
+
+      const pendingList = document.getElementById('pending-list');
+
+      pendingList.addEventListener('change', e => {
+        const fileInp = e.target.closest('input[data-file]');
+        if (!fileInp) return;
+        const id = fileInp.dataset.file;
+        const stEl = document.querySelector(`[data-file-status="${id}"]`);
+        const pvEl = document.querySelector(`[data-file-preview="${id}"]`);
+        updatePhotoPreview(fileInp.files?.[0], pvEl, stEl);
+      });
+
+      pendingList.addEventListener('input', e => {
+        const qtyInp = e.target.closest('input[data-qty]');
+        if (!qtyInp) return;
+        updatePartialHint(qtyInp.dataset.qty, Number(qtyInp.dataset.expInput));
+      });
+
+      pendingList.addEventListener('click', async e => {
+        const clearFileBtn = e.target.closest('button[data-clear-file]');
+        if (clearFileBtn) {
+          const id = clearFileBtn.dataset.clearFile;
+          clearFileInput(
+            document.querySelector(`input[data-file="${id}"]`),
+            document.querySelector(`[data-file-status="${id}"]`),
+            document.querySelector(`[data-file-preview="${id}"]`)
+          );
+          setMsg("Foto de factura quitada.", "info");
+          return;
+        }
+
+        const cancelBtn = e.target.closest('button[data-cancel-group]');
+        if (cancelBtn) {
+          if (!isAdmin()) return setMsg("Solo un administrador puede cancelar pedidos.", "err");
+          const ids = cancelBtn.dataset.cancelGroup.split(',').filter(Boolean);
+          if (!confirm(`¿Seguro que quieres cancelar este pedido (${ids.length} ítem(s))?`)) return;
+          cancelBtn.disabled = true; cancelBtn.textContent = "Cancelando…";
+
+          const { error } = await sb.from('movements').update({ status: 'cancelled' }).in('id', ids);
+          if (error) {
+            cancelBtn.disabled = false; cancelBtn.textContent = "Cancelar pedido";
+            return setMsg("Error al cancelar: " + error.message, "err");
+          }
+          await loadAll();
+          renderBody();
+          setMsg("Pedido cancelado.", "ok");
+          return;
+        }
+
+        const confirmBtn = e.target.closest('button[data-confirm-group]');
+        if (confirmBtn) {
+          const ids = confirmBtn.dataset.confirmGroup.split(',').filter(Boolean);
+          const leadId = confirmBtn.dataset.leadId;
+          const invInput = document.querySelector(`input[data-inv="${leadId}"]`);
+          const invoice_ref = invInput.value.trim();
+          const baseNote = document.querySelector(`input[data-obs="${leadId}"]`).value.trim() || null;
+          const fileInput = document.querySelector(`input[data-file="${leadId}"]`);
+
+          if (!invoice_ref) {
+            invInput.focus();
+            return setMsg("Debes ingresar el N° de Factura o Guía de Despacho para confirmar la llegada.", "err");
+          }
+
+          const updates = [];
+          let partialCount = 0;
+
+          for (const id of ids) {
+            const mov = S.pendingMovements.find(m => String(m.id) === String(id));
+            const expQty = Number(mov?.expected_qty ?? mov?.quantity ?? 0);
+            const qtyEl = document.querySelector(`input[data-qty="${id}"]`);
+            const real_qty = Number(qtyEl.value);
+
+            if (Number.isNaN(real_qty) || real_qty < 0) {
+              qtyEl.focus();
+              return setMsg("Ingresa una cantidad válida (0 o mayor).", "err");
+            }
+
+            let itemNote = baseNote;
+            if (real_qty < expQty) {
+              partialCount++;
+              const saldo = expQty - real_qty;
+              const tag = `[Saldo pendiente: ${saldo}]`;
+              if (!itemNote) itemNote = tag;
+              else if (!itemNote.toLowerCase().includes('saldo pendiente')) itemNote = `${itemNote} ${tag}`;
+            }
+
+            updates.push({ id, real_qty, expQty, note: itemNote });
+          }
+
+          const hasInvoicePhoto = Boolean(fileInput && fileInput.files && fileInput.files[0]);
+          if (!hasInvoicePhoto) {
+            const okSinFactura = confirm("¿Seguro/a que quieres aceptarlo sin adjuntar la factura?");
+            if (!okSinFactura) return;
+          }
+
+          confirmBtn.disabled = true; confirmBtn.textContent = "Guardando…";
+          let invoice_url = null;
+
+          if (hasInvoicePhoto) {
+            try {
+              invoice_url = await fileToCompactDataUrl(fileInput.files[0]);
+            } catch (err) {
+              confirmBtn.disabled = false; confirmBtn.textContent = "Confirmar llegada completa";
+              return setMsg(err.message || "Error al procesar foto de factura.", "err");
+            }
+          }
+
+          for (const u of updates) {
+            const updateData = {
+              status: 'received',
+              quantity: u.real_qty,
+              expected_qty: u.expQty,
+              invoice_ref,
+              note: u.note
+            };
+            if (invoice_url) updateData.invoice_url = invoice_url;
+
+            const { error } = await sb.from('movements').update(updateData).eq('id', u.id);
+            if (error) {
+              confirmBtn.disabled = false; confirmBtn.textContent = "Confirmar llegada completa";
+              return setMsg("Error al confirmar ítem: " + error.message, "err");
+            }
+          }
+
+          await loadAll();
+          renderBody();
+          setMsg(
+            partialCount > 0
+              ? `Llegada confirmada (${updates.length} ítem(s), ${partialCount} con diferencia respecto a la OC).`
+              : `Llegada confirmada (${updates.length} ítem(s)) y stock actualizado.`,
+            "ok"
+          );
+        }
+      });
+    }
 
       const pendingList = document.getElementById('pending-list');
 
@@ -2496,7 +2663,7 @@ function renderBuy(el) {
       return "";
     }
 
-    function renderHistoryListOnly() {
+  function renderHistoryListOnly() {
       const box = document.getElementById('history-list');
       if (!box) return;
       const filtered = getFilteredHistoryMovements();
@@ -2507,34 +2674,57 @@ function renderBuy(el) {
         return;
       }
 
-      box.innerHTML = filtered.map(m => {
-        const badgeClass = m.status === 'cancelled' ? 'badge-red' : (m.status === 'pending' ? 'badge-yellow' : 'badge-green');
-        const statusLabel = m.status === 'cancelled' ? 'Cancelado' : (m.status === 'pending' ? 'En tránsito' : 'Recibido');
-        const cantOc = Number(m.expected_qty ?? m.quantity ?? 0);
-        const cantRec = m.status === 'received' ? Number(m.quantity ?? 0) : 0;
-        const hasDiscrepancy = m.status === 'received' && cantRec !== cantOc;
-        const diff = cantRec - cantOc;
-        const diffText = diff > 0 ? `Dif: +${diff}` : `Dif: ${diff}`;
-        const missingReceipt = m.status === 'received' && !m.invoice_url;
-        const todayTag = isToday(m.created_at);
-        const docHint = getDocsSummaryLabel(m);
+      const grouped = new Map();
+      filtered.forEach(m => {
+        const key = (m.oc_ref && String(m.oc_ref).trim()) ? `oc:${String(m.oc_ref).trim()}` : `row:${m.id}`;
+        if (!grouped.has(key)) grouped.set(key, []);
+        grouped.get(key).push(m);
+      });
+
+      box.innerHTML = Array.from(grouped.values()).map(items => {
+        const lead = items[0];
+        const status = items.every(x => x.status === 'cancelled')
+          ? 'cancelled'
+          : (items.some(x => x.status === 'pending') ? 'pending' : 'received');
+        const badgeClass = status === 'cancelled' ? 'badge-red' : (status === 'pending' ? 'badge-yellow' : 'badge-green');
+        const statusLabel = status === 'cancelled' ? 'Cancelado' : (status === 'pending' ? 'En tránsito' : 'Recibido');
+
+        const hasDiscrepancy = items.some(m => {
+          if (m.status !== 'received') return false;
+          const cantOc = Number(m.expected_qty ?? m.quantity ?? 0);
+          const cantRec = Number(m.quantity ?? 0);
+          return cantRec !== cantOc;
+        });
+
+        const missingReceipt = status === 'received' && items.every(m => !m.invoice_url);
+        const todayTag = isToday(lead.created_at);
+        const docMov = items.find(m => m.oc_url || m.invoice_url) || lead;
+        const docHint = getDocsSummaryLabel(docMov);
+
+        const linesHtml = items.map(m => {
+          const cantOc = Number(m.expected_qty ?? m.quantity ?? 0);
+          const cantRec = m.status === 'received' ? Number(m.quantity ?? 0) : 0;
+          const unit = m.products?.unit || 'unid.';
+          return `<div>• <strong>${esc(m.products?.name || 'Producto')}</strong> <span class="mono" style="font-size:12px;color:var(--muted)">(OC: ${cantOc} / Rec: ${cantRec} ${esc(unit)})</span></div>`;
+        }).join('');
 
         return `
-          <div class="list-item ${hasDiscrepancy ? 'item-discrepancy' : ''} ${docHint ? 'clickable-doc' : ''}" data-open-mov="${esc(m.id)}">
+          <div class="list-item ${hasDiscrepancy ? 'item-discrepancy' : ''} ${docHint ? 'clickable-doc' : ''}" data-open-mov="${esc(docMov.id)}">
             <div class="info">
-              <h4>${esc(m.products?.name || 'Producto')} <span class="mono" style="font-size:12px;font-weight:500;color:var(--muted)">(OC: ${cantOc} / Rec: ${cantRec})</span></h4>
-              <p>${esc(m.locations?.name || '')} • ${esc(formatDateTimeShort(m.created_at))} ${m.provider_name ? '• Prov: ' + esc(m.provider_name) : ''}</p>
-              ${m.oc_ref || m.invoice_ref ? `<p>${m.oc_ref ? 'OC: <span class="mono">' + esc(m.oc_ref) + '</span> ' : ''}${m.invoice_ref ? '• Fact/Guía: <span class="mono">' + esc(m.invoice_ref) + '</span>' : ''}</p>` : ''}
-              ${m.note ? `<p>${esc(m.note)}</p>` : ''}
+              <h4>${lead.oc_ref ? 'OC: <span class="mono">' + esc(lead.oc_ref) + '</span>' : esc(lead.products?.name || 'Movimiento')} <span class="mono" style="font-size:12px;font-weight:500;color:var(--muted)">(${items.length} ítem(s))</span></h4>
+              <div style="margin:4px 0 6px;font-size:13px;line-height:1.45">${linesHtml}</div>
+              <p>${esc(lead.locations?.name || '')} • ${esc(formatDateTimeShort(lead.created_at))} ${lead.provider_name ? '• Prov: ' + esc(lead.provider_name) : ''}</p>
+              ${lead.invoice_ref ? `<p>Fact/Guía: <span class="mono">${esc(lead.invoice_ref)}</span></p>` : ''}
+              ${lead.note ? `<p>${esc(lead.note)}</p>` : ''}
               <div class="hist-footer-actions">
-                <button class="btn btn-xs btn-outline" type="button" data-copy-mov="${esc(m.id)}">Copiar detalle</button>
+                <button class="btn btn-xs btn-outline" type="button" data-copy-mov="${esc(lead.id)}">Copiar detalle</button>
                 ${docHint ? `<span class="badge badge-yellow">${esc(docHint)}</span>` : ''}
               </div>
             </div>
             <div class="hist-badges">
               <span class="badge ${badgeClass}">${statusLabel}</span>
               ${todayTag ? `<span class="badge badge-muted">Hoy</span>` : ''}
-              ${hasDiscrepancy ? `<span class="badge badge-red">${esc(diffText)}</span>` : ''}
+              ${hasDiscrepancy ? `<span class="badge badge-red">Con diferencia</span>` : ''}
               ${missingReceipt ? `<span class="badge badge-yellow">Sin factura adjunta</span>` : ''}
             </div>
           </div>
