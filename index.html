@@ -1396,7 +1396,7 @@ function renderBuy(el) {
               </div>
 
               <div style="overflow:visible;border:1px solid var(--border,#e5e7eb);border-radius:12px;padding:10px">
-                <table style="width:100%;table-layout:fixed;border-collapse:separate;border-spacing:0 10px;font-size:14px">
+                <table style="width:100%;table-layout:fixed;border-collapse:collapse;font-size:14px">
                   <thead>
                     <tr style="background:rgba(0,0,0,.04);text-align:left">
                       <th style="padding:12px 14px;border-radius:8px 0 0 8px;width:32%">Producto</th>
@@ -1448,7 +1448,7 @@ function renderBuy(el) {
         tr.dataset.rowIdx = String(idx);
         tr.style.background = 'rgba(0,0,0,.015)';
 
-        const cellStyle = 'padding:10px 12px;vertical-align:top;position:relative;border-top:1px solid var(--border,#e5e7eb);border-bottom:1px solid var(--border,#e5e7eb)';
+        const cellStyle = 'padding:14px 12px;vertical-align:top;position:relative;border-top:1px solid var(--border,#e5e7eb);border-bottom:1px solid var(--border,#e5e7eb)';
         const inputStyle = 'width:100%;box-sizing:border-box;min-height:40px;padding:9px 12px';
 
         tr.innerHTML = `
