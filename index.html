@@ -1379,7 +1379,7 @@ function renderBuy(el) {
         <div class="page-header">
           <h2>Registrar Compra (En Tránsito)</h2>
         </div>
-        <div class="card">
+        <div class="card" style="max-width:1280px;width:100%">
           <form id="f-buy">
             <div class="form-group" style="margin-bottom:20px">
               <label>N° Orden de Compra / OC *</label>
@@ -1393,13 +1393,13 @@ function renderBuy(el) {
               </div>
 
               <div style="overflow-x:auto;border:1px solid var(--border,#e5e7eb);border-radius:12px;padding:10px">
-                <table style="width:100%;min-width:960px;border-collapse:separate;border-spacing:0 10px;font-size:14px">
+                <table style="width:100%;table-layout:fixed;border-collapse:separate;border-spacing:0 10px;font-size:14px">
                   <thead>
                     <tr style="background:rgba(0,0,0,.04);text-align:left">
                       <th style="padding:12px 14px;border-radius:8px 0 0 8px;width:32%">Producto</th>
                       <th style="padding:12px 14px;width:25%">Proveedor</th>
-                      <th style="padding:12px 14px;width:22%">Bodega / Destino</th>
-                      <th style="padding:12px 14px;width:13%">Cantidad</th>
+                      <th style="padding:12px 14px;width:23%">Bodega / Destino</th>
+                      <th style="padding:12px 14px;width:12%">Cantidad</th>
                       <th style="padding:12px 14px;border-radius:0 8px 8px 0;width:8%;text-align:center">Quitar</th>
                     </tr>
                   </thead>
@@ -1446,7 +1446,7 @@ function renderBuy(el) {
         tr.style.background = 'rgba(0,0,0,.015)';
 
         const cellStyle = 'padding:10px 12px;vertical-align:top;position:relative;border-top:1px solid var(--border,#e5e7eb);border-bottom:1px solid var(--border,#e5e7eb)';
-        const inputStyle = 'min-height:40px;padding:9px 12px';
+        const inputStyle = 'width:100%;box-sizing:border-box;min-height:40px;padding:9px 12px';
 
         tr.innerHTML = `
           <td style="${cellStyle};border-left:1px solid var(--border,#e5e7eb);border-radius:10px 0 0 10px">
