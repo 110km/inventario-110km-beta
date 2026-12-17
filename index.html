@@ -902,6 +902,28 @@
         || null;
     }
 
+    function normalizeSku(val) {
+      return String(val || '')
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[\s\-_]/g, '')
+        .trim();
+    }
+
+    function findProductBySkuOrCode(code) {
+      const raw = norm(code);
+      const cleanSku = normalizeSku(code);
+      if (!raw && !cleanSku) return null;
+
+      return (
+        S.products.find(p => p.sku && norm(p.sku) === raw) ||
+        S.products.find(p => p.sku && normalizeSku(p.sku) === cleanSku) ||
+        S.products.find(p => String(p.id).toLowerCase() === raw) ||
+        null
+      );
+    }
+
     // ============ AUTH ============
     async function enterApp(session) {
       if (!session || !session.user) return false;
@@ -1388,12 +1410,15 @@ function renderBuy(el) {
               <input id="buy-oc" type="text" required placeholder="Ej: OC-1024">
             </div>
 
-            <div class="form-group" style="margin-bottom:22px">
-              <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px;flex-wrap:wrap">
-                <label style="margin:0">Cuadrícula de Productos *</label>
+  <div class="form-group" style="margin-bottom:22px">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px;flex-wrap:wrap">
+              <label style="margin:0">Cuadrícula de Productos *</label>
+              <div style="display:flex;gap:8px;flex-wrap:wrap">
+                <button class="btn btn-xs btn-outline" id="btn-scan-buy" type="button">${svg("camera", 14)} Escanear QR / Barras</button>
                 <button class="btn btn-xs btn-outline" id="btn-add-buy-row" type="button">+ Agregar fila</button>
               </div>
-
+            </div>
+            <div id="scanner-box"></div>
               <div style="overflow:visible;border:1px solid var(--border,#e5e7eb);border-radius:12px;padding:10px">
                 <table style="width:100%;table-layout:fixed;border-collapse:collapse;font-size:14px">
                   <thead>
@@ -1412,8 +1437,9 @@ function renderBuy(el) {
 
             <div class="form-group" style="margin-bottom:20px">
               <label>Foto de Orden de Compra / OC (opcional)</label>
-              <div class="file-row">
+             <div class="file-row">
                 <input id="buy-oc-file" type="file" accept="image/*">
+                <button class="btn btn-xs" id="btn-parse-oc-photo" type="button">Leer OC con IA</button>
                 <button class="btn btn-xs btn-outline" id="btn-clear-oc-file" type="button">Quitar foto</button>
               </div>
               <div class="file-status" id="buy-oc-status">Sin foto adjunta</div>
@@ -1536,7 +1562,70 @@ function renderBuy(el) {
       document.getElementById('btn-add-buy-row').addEventListener('click', () => {
         addGridRow();
       });
+document.getElementById('btn-scan-buy').addEventListener('click', () => {
+        openScanner(code => {
+          const prod = findProductBySkuOrCode(code) || findByCode(code);
+          if (!prod) {
+            return setMsg(`Código "${code}" no encontrado en el catálogo.`, "err");
+          }
 
+          // Si el producto ya está en una fila, suma +1
+          const existingTr = Array.from(gridBody.querySelectorAll('tr[data-row-idx]')).find(tr => {
+            const idx = Number(tr.dataset.rowIdx);
+            return rowState.get(idx)?.productId === prod.id;
+          });
+
+          if (existingTr) {
+            const idx = Number(existingTr.dataset.rowIdx);
+            const qInp = existingTr.querySelector(`[data-grid-qty="${idx}"]`);
+            qInp.value = Number(qInp.value || 0) + 1;
+            return setMsg(`Se sumó +1 a "${prod.name}" (Total: ${qInp.value}).`, "ok");
+          }
+
+          // Si hay una fila vacía, la usa; si no, crea una nueva
+          let targetTr = Array.from(gridBody.querySelectorAll('tr[data-row-idx]')).find(tr => {
+            const idx = Number(tr.dataset.rowIdx);
+            return !rowState.get(idx)?.productId;
+          });
+
+          if (!targetTr) {
+            addGridRow();
+            targetTr = gridBody.querySelector('tr[data-row-idx]:last-child');
+          }
+
+          const idx = Number(targetTr.dataset.rowIdx);
+          const pInp = targetTr.querySelector(`[data-grid-prod="${idx}"]`);
+          const qInp = targetTr.querySelector(`[data-grid-qty="${idx}"]`);
+          const st = rowState.get(idx) || { productId: '', providerName: '', locationId: '' };
+
+          pInp.value = prod.name;
+          st.productId = prod.id;
+          rowState.set(idx, st);
+          if (!qInp.value) qInp.value = 1;
+
+          setMsg(`Agregado por escáner: "${prod.name}".`, "ok");
+        });
+      });
+
+      document.getElementById('btn-parse-oc-photo').addEventListener('click', async () => {
+        const file = ocFileInput.files?.[0];
+        if (!file) {
+          return setMsg("Primero selecciona o toma la foto de la OC.", "err");
+        }
+        const btn = document.getElementById('btn-parse-oc-photo');
+        btn.disabled = true;
+        btn.textContent = "Leyendo…";
+        setMsg("Analizando la foto de la OC con IA…", "info");
+        try {
+          const parsed = await extractDocumentItemsFromPhoto(file, 'oc');
+          applyParsedOcToGrid(parsed, addGridRow, rowState, gridBody);
+        } catch (err) {
+          setMsg(err.message || "No se pudo leer la foto de la OC.", "err");
+        } finally {
+          btn.disabled = false;
+          btn.textContent = "Leer OC con IA";
+        }
+      });
       gridBody.addEventListener('click', e => {
         const rmBtn = e.target.closest('button[data-remove-buy-row]');
         if (!rmBtn) return;
@@ -2867,6 +2956,105 @@ function renderArrive(el) {
     function stopScanner() {
       if (html5QrCode && html5QrCode.isScanning) {
         html5QrCode.stop().catch(() => {});
+      }
+    }
+
+    async function extractDocumentItemsFromPhoto(file, docType = 'oc') {
+      const compactDataUrl = await fileToCompactDataUrl(file, 1400, 0.78);
+      const base64Data = compactDataUrl.split(',')[1];
+
+      const endpoint = `${SB_URL}/functions/v1/parse-document`;
+
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'apikey': SB_ANON
+        },
+        body: JSON.stringify({
+          doc_type: docType,
+          image_base64: base64Data,
+          mime_type: 'image/jpeg'
+        })
+      });
+
+      if (!res.ok) {
+        throw new Error(`Error al leer documento (${res.status})`);
+      }
+      return await res.json();
+    }
+
+    function applyParsedOcToGrid(parsed, addGridRow, rowState, gridBody) {
+      if (!parsed || !Array.isArray(parsed.items) || parsed.items.length === 0) {
+        return setMsg("La IA no detectó ítems claros en la foto. Revisa o ingrésalos manual.", "err");
+      }
+
+      const ocInp = document.getElementById('buy-oc');
+      if (parsed.oc_ref && ocInp && !ocInp.value.trim()) {
+        ocInp.value = String(parsed.oc_ref).trim();
+      }
+
+      const matchedProv = parsed.provider_name
+        ? S.providers.find(pr => norm(pr.name).includes(norm(parsed.provider_name)) || norm(parsed.provider_name).includes(norm(pr.name)))
+        : null;
+
+      const defaultLoc = S.locations[0] || null;
+
+      gridBody.innerHTML = '';
+      rowState.clear();
+
+      let matchedCount = 0;
+      const unmatchedSkus = [];
+
+      parsed.items.forEach(item => {
+        const prod = findProductBySkuOrCode(item.sku) || (item.name ? findByCode(item.name) : null);
+        addGridRow();
+        const lastTr = gridBody.querySelector('tr[data-row-idx]:last-child');
+        if (!lastTr) return;
+        const idx = Number(lastTr.dataset.rowIdx);
+
+        const pInp = lastTr.querySelector(`[data-grid-prod="${idx}"]`);
+        const prInp = lastTr.querySelector(`[data-grid-prov="${idx}"]`);
+        const lInp = lastTr.querySelector(`[data-grid-loc="${idx}"]`);
+        const qInp = lastTr.querySelector(`[data-grid-qty="${idx}"]`);
+
+        const st = rowState.get(idx) || { productId: '', providerName: '', locationId: '' };
+
+        if (prod) {
+          pInp.value = prod.name;
+          st.productId = prod.id;
+          matchedCount++;
+        } else {
+          pInp.value = item.name ? `${item.name} (SKU: ${item.sku || '?'})` : (item.sku || '');
+          if (item.sku) unmatchedSkus.push(item.sku);
+        }
+
+        if (matchedProv) {
+          prInp.value = matchedProv.name;
+          st.providerName = matchedProv.name;
+        } else if (parsed.provider_name) {
+          prInp.value = parsed.provider_name;
+        }
+
+        if (defaultLoc) {
+          lInp.value = defaultLoc.name;
+          st.locationId = defaultLoc.id;
+        }
+
+        if (qInp && Number(item.qty) > 0) {
+          qInp.value = Number(item.qty);
+        }
+
+        rowState.set(idx, st);
+      });
+
+      if (unmatchedSkus.length > 0) {
+        setMsg(
+          `Se cargaron ${parsed.items.length} fila(s) (${matchedCount} calzaron por SKU). Sin match en catálogo: ${unmatchedSkus.join(', ')}.`,
+          "info"
+        );
+      } else {
+        setMsg(`Tabla armada al toque con ${matchedCount} producto(s) calzados por SKU.`, "ok");
       }
     }
 
