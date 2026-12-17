@@ -112,9 +112,8 @@
       border-bottom: 1px solid var(--border);
       padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
     }
-    .app-header .brand-mark { <span class="brand-mark" style="font-weight:800;font-size:12px;letter-spacing:-0.5px;">
-  110
-</span>
+    .app-header .brand-mark {
+      font-weight: 800; font-size: 12px; letter-spacing: -0.5px;
       width: 36px; height: 36px; border-radius: 10px;
       background: linear-gradient(145deg, #f59e0b, #b45309);
       color: #fffbeb; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
@@ -2794,32 +2793,74 @@ function renderArrive(el) {
       });
     }
 
-    // ============ ESCÁNER ============
+    // ============ ESCÁNER (QR + CÓDIGOS DE BARRAS 1D + FOTO) ============
     function openScanner(onDetected) {
       const box = document.getElementById('scanner-box');
       if (!box) return;
+      stopScanner();
       box.innerHTML = `
         <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap;">
+            <strong>Escanear código (QR o barras)</strong>
+            <div style="display:flex;gap:6px;align-items:center;">
+              <label class="btn btn-outline" style="cursor:pointer;margin:0;">
+                Subir foto
+                <input type="file" id="scan-file-input" accept="image/*" style="display:none;" />
+              </label>
+              <button class="btn btn-outline" id="btn-close-scan" type="button">Cerrar cámara</button>
+            </div>
+          </div>
           <div id="reader"></div>
-          <button class="btn btn-outline" id="btn-close-scan" type="button">Cerrar cámara</button>
         </div>
       `;
+
+      const finishScan = (decodedText) => {
+        if (!decodedText) return;
+        stopScanner();
+        box.innerHTML = '';
+        onDetected(String(decodedText).trim());
+      };
+
       document.getElementById('btn-close-scan').addEventListener('click', () => {
         stopScanner();
         box.innerHTML = '';
       });
 
-      html5QrCode = new Html5Qrcode("reader");
+      const formatsToSupport = (typeof Html5QrcodeSupportedFormats !== 'undefined') ? [
+        Html5QrcodeSupportedFormats.QR_CODE,
+        Html5QrcodeSupportedFormats.CODE_128,
+        Html5QrcodeSupportedFormats.CODE_39,
+        Html5QrcodeSupportedFormats.CODE_93,
+        Html5QrcodeSupportedFormats.EAN_13,
+        Html5QrcodeSupportedFormats.EAN_8,
+        Html5QrcodeSupportedFormats.UPC_A,
+        Html5QrcodeSupportedFormats.UPC_E,
+        Html5QrcodeSupportedFormats.ITF,
+        Html5QrcodeSupportedFormats.CODABAR
+      ] : undefined;
+
+      html5QrCode = new Html5Qrcode("reader", formatsToSupport ? { formatsToSupport, verbose: false } : { verbose: false });
+
+      const fileInput = document.getElementById('scan-file-input');
+      if (fileInput) {
+        fileInput.addEventListener('change', async (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          try {
+            const code = await html5QrCode.scanFile(file, true);
+            finishScan(code);
+          } catch (err) {
+            setMsg("No se detectó código en la imagen: " + err, "err");
+          }
+        });
+      }
+
       html5QrCode.start(
         { facingMode: "environment" },
-        { fps: 10, qrbox: { width: 250, height: 150 } },
-        decodedText => {
-          stopScanner();
-          box.innerHTML = '';
-          onDetected(decodedText);
-        }
+        { fps: 12, qrbox: { width: 280, height: 140 } },
+        decodedText => finishScan(decodedText)
       ).catch(err => {
-        setMsg("No se pudo abrir la cámara: " + err, "err");
+        setMsg("Cámara no disponible (" + err + "). Puedes usar 'Subir foto' para escanear desde imagen.", "err");
       });
     }
 
