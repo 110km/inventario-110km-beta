@@ -2984,7 +2984,7 @@ function renderArrive(el) {
       return await res.json();
     }
 
-    function applyParsedOcToGrid(parsed, addGridRow, rowState, gridBody) {
+  function applyParsedOcToGrid(parsed, addGridRow, rowState, gridBody) {
       if (!parsed || !Array.isArray(parsed.items) || parsed.items.length === 0) {
         return setMsg("La IA no detectó ítems claros en la foto. Revisa o ingrésalos manual.", "err");
       }
@@ -2994,10 +2994,19 @@ function renderArrive(el) {
         ocInp.value = String(parsed.oc_ref).trim();
       }
 
-      const matchedProv = parsed.provider_name
-        ? S.providers.find(pr => norm(pr.name).includes(norm(parsed.provider_name)) || norm(parsed.provider_name).includes(norm(pr.name)))
-        : null;
+      const findProvider = (name) => {
+        if (!name) return null;
+        const n = norm(name);
+        return S.providers.find(pr => norm(pr.name).includes(n) || n.includes(norm(pr.name))) || null;
+      };
 
+      const findLocation = (name) => {
+        if (!name) return null;
+        const n = norm(name);
+        return S.locations.find(loc => norm(loc.name).includes(n) || n.includes(norm(loc.name))) || null;
+      };
+
+      const defaultProv = findProvider(parsed.provider_name);
       const defaultLoc = S.locations[0] || null;
 
       gridBody.innerHTML = '';
@@ -3029,16 +3038,26 @@ function renderArrive(el) {
           if (item.sku) unmatchedSkus.push(item.sku);
         }
 
-        if (matchedProv) {
-          prInp.value = matchedProv.name;
-          st.providerName = matchedProv.name;
-        } else if (parsed.provider_name) {
-          prInp.value = parsed.provider_name;
+        // Proveedor por fila primero; si no viene, usa el general
+        const rowProvText = (item.provider || '').trim();
+        const rowProvMatch = findProvider(rowProvText) || defaultProv;
+        if (rowProvMatch) {
+          prInp.value = rowProvMatch.name;
+          st.providerName = rowProvMatch.name;
+        } else if (rowProvText || parsed.provider_name) {
+          prInp.value = rowProvText || parsed.provider_name;
+          st.providerName = prInp.value;
         }
 
-        if (defaultLoc) {
-          lInp.value = defaultLoc.name;
-          st.locationId = defaultLoc.id;
+        // Bodega/Destino por fila primero; si no viene, usa la primera de la lista
+        const rowLocText = (item.location || '').trim();
+        const rowLocMatch = findLocation(rowLocText) || (!rowLocText ? defaultLoc : null);
+        if (rowLocMatch) {
+          lInp.value = rowLocMatch.name;
+          st.locationId = rowLocMatch.id;
+        } else if (rowLocText) {
+          lInp.value = rowLocText;
+          st.locationId = '';
         }
 
         if (qInp && Number(item.qty) > 0) {
@@ -3054,7 +3073,7 @@ function renderArrive(el) {
           "info"
         );
       } else {
-        setMsg(`Tabla armada al toque con ${matchedCount} producto(s) calzados por SKU.`, "ok");
+        setMsg(`Se cargaron ${parsed.items.length} fila(s) correctamente desde la foto.`, "ok");
       }
     }
 
