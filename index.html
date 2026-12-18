@@ -1131,7 +1131,10 @@ function downloadStyledExcel(filename, headerBg, headers, rowsHtml) {
       if (window.location.search.includes('code=') || window.location.hash.includes('access_token=')) {
         window.history.replaceState({}, document.title, window.location.pathname);
       }
-      await Promise.all([loadUserRole(), loadAll(), actualizarContadorPendientes()]);
+      const pendPromise = (typeof actualizarContadorPendientes === 'function')
+        ? actualizarContadorPendientes()
+        : Promise.resolve();
+      await Promise.all([loadUserRole(), loadAll(), pendPromise]);
       renderBody();
       return true;
     }
@@ -3330,8 +3333,20 @@ async function leerCodigoDesdeImagen(file, html5QrCode) {
       }
     }
 
+    if (typeof window.actualizarContadorPendientes !== 'function') {
+      window.actualizarContadorPendientes = async function() {
+        const { count } = await sb.from('sku_pendientes').select('id', { count: 'exact', head: true }).eq('estado', 'pendiente');
+        const el = document.getElementById('pendientes-count');
+        if (el) el.textContent = count || 0;
+      };
+    }
+
     // ============ ARRANCAR ============
-    initAuth().then(() => actualizarContadorPendientes().catch(() => {}));
+    initAuth().then(() => {
+      if (typeof actualizarContadorPendientes === 'function') {
+        actualizarContadorPendientes().catch(() => {});
+      }
+    });
   </script>
   <!-- Bandeja mínima de SKUs pendientes -->
 <button id="btn-pendientes" type="button" onclick="abrirBandejaPendientes()"
