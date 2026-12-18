@@ -3475,7 +3475,7 @@ async function abrirBandejaPendientes() {
     cont.textContent = 'Error cargando datos: ' + (errP?.message || errPr?.message);
     return;
   }
-
+  
   document.getElementById('pendientes-count').textContent = (pend || []).length;
   if (!pend || !pend.length) { cont.innerHTML = '<p>Sin pendientes.</p>'; return; }
 
@@ -3502,12 +3502,21 @@ async function abrirBandejaPendientes() {
         <div style="flex:1;min-width:190px;"><b>${esc(row.codigo_detectado)}</b> (${row.cantidad_vista}x · ${esc(row.sucursal || '-')})</div>
         <select id="sel-${row.id}" style="max-width:240px;">${optsProd}</select>
         <select id="prov-${row.id}" style="max-width:190px;">${optsProv}</select>
-        <button type="button" onclick="resolverPendienteSku('${row.id}', document.getElementById('sel-${row.id}').value, document.getElementById('prov-${row.id}').value)">Vincular</button>
+       <button type="button" onclick="resolverPendienteSku('${row.id}', document.getElementById('sel-${row.id}').value)">Vincular</button>
+      <button type="button" onclick="borrarPendienteSku('${row.id}')" style="background:#7f1d1d;color:#fff;border:none;padding:4px 8px;border-radius:4px;cursor:pointer;">Borrar</button>
       </div>
     `;
   }).join('');
 }
 
+      async function borrarPendienteSku(pendienteId) {
+      if (!confirm('¿Borrar este registro de SKU pendiente?')) return;
+      const { error } = await sb.from('sku_pendientes').delete().eq('id', pendienteId);
+      if (error) return alert('Error al borrar: ' + error.message);
+      await abrirBandejaPendientes();
+    }
+
+  
 function cerrarBandejaPendientes() {
   document.getElementById('modal-pendientes').style.display = 'none';
 }
