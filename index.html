@@ -823,7 +823,7 @@ function downloadStyledExcel(filename, headerBg, headers, rowsHtml) {
       URL.revokeObjectURL(url);
     }
 
-    functiasync function exportStyledExcelByDay(filename, headers, rowsHtml) {
+    async function exportStyledExcelByDay(filename, headers, rowsHtml) {
       if (typeof ExcelJS === 'undefined') {
         return typeof setMsg === 'function'
           ? setMsg("No cargó la librería ExcelJS. Revisa tu conexión o recarga.", "err")
