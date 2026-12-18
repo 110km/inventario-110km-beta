@@ -875,17 +875,6 @@ function downloadStyledExcel(filename, headerBg, headers, rowsHtml) {
     }
 
     window.exportStyledExcelByDay = exportStyledExcelByDay;
-          
-          const blob = new Blob(['\uFEFF' + html], { type: 'application/vnd.ms-excel;charset=utf-8;' });
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement('a');
-          a.href = url;
-          a.download = filename;
-          document.body.appendChild(a);
-          a.click();
-          document.body.removeChild(a);
-          URL.revokeObjectURL(url);
-        }
     
         async function loadUserRole() {
           if (!S.email) {
