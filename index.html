@@ -868,7 +868,7 @@ function downloadStyledExcel(filename, headerBg, headers, rowsHtml) {
       Object.keys(grouped).sort().reverse().forEach(day => {
         const ws = XLSX.utils.json_to_sheet(grouped[day]);
         const sheetName = String(day).slice(0, 31).replace(/[:\\/?*\[\]]/g, '-');
-        XLSX.utils.book_append_sheet(wb, ws, sheetName);
+        XLSX.book_append_sheet(wb, ws, sheetName);
       });
 
       XLSX.writeFile(wb, filename);
