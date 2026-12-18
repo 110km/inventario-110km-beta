@@ -3155,7 +3155,7 @@ function renderArrive(el) {
           const file = e.target.files && e.target.files[0];
           if (!file) return;
           try {
-            const code = await html5QrCode.scanFile(file, true);
+            const code = await leerCodigoDesdeImagen(file, html5QrCode);
             finishScan(code);
           } catch (err) {
             setMsg("No se detectó código en la imagen: " + err, "err");
@@ -3171,6 +3171,40 @@ function renderArrive(el) {
         setMsg("Cámara no disponible (" + err + "). Puedes usar 'Subir foto' para escanear desde imagen.", "err");
       });
     }
+
+async function leerCodigoDesdeImagen(file, html5QrCode) {
+  if ('BarcodeDetector' in window) {
+    try {
+      const detector = new BarcodeDetector({
+        formats: ['qr_code', 'ean_13', 'ean_8', 'code_128', 'code_39', 'data_matrix']
+      });
+      const bitmap = await createImageBitmap(file);
+      const barcodes = await detector.detect(bitmap);
+      bitmap.close?.();
+      if (barcodes.length > 0 && barcodes[0].rawValue) {
+        return barcodes[0].rawValue.trim();
+      }
+    } catch (_) {}
+  }
+
+  const img = await createImageBitmap(file);
+  const canvas = document.createElement('canvas');
+  const maxDim = 1000;
+  const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+  canvas.width = Math.max(1, Math.round(img.width * scale));
+  canvas.height = Math.max(1, Math.round(img.height * scale));
+
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+  img.close?.();
+
+  const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.95));
+  const cleanFile = new File([blob], 'qr_clean.jpg', { type: 'image/jpeg' });
+  const raw = await html5QrCode.scanFile(cleanFile, true);
+  return String(raw || '').trim();
+}
 
     function stopScanner() {
       if (html5QrCode && html5QrCode.isScanning) {
