@@ -796,7 +796,7 @@
       document.body.removeChild(ta);
     }
 
-    function downloadStyledExcel(filename, headerBg, headers, rowsHtml) {
+function downloadStyledExcel(filename, headerBg, headers, rowsHtml) {
       const ths = headers.map(h =>
         `<th style="background:${headerBg};color:#ffffff;font-weight:bold;border:1px solid #888;padding:6px 10px;white-space:nowrap;">${esc(h)}</th>`
       ).join('');
@@ -811,52 +811,70 @@
         </body>
         </html>
       `;
-      
-     function exportStyledExcelByDay(filename, headers, rowsHtml) {
+
+      const blob = new Blob(['\uFEFF' + html], { type: 'application/vnd.ms-excel;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function exportStyledExcelByDay(filename, headers, rowsHtml) {
+      if (typeof XLSX === 'undefined') {
+        return typeof setMsg === 'function'
+          ? setMsg("No cargó la librería Excel (XLSX). Revisa tu conexión o recarga.", "err")
+          : alert("No cargó la librería Excel (XLSX).");
+      }
+
       const tmp = document.createElement('table');
       tmp.innerHTML = `<thead><tr>${headers.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rowsHtml}</tbody>`;
-    
+
       const trs = Array.from(tmp.querySelectorAll('tbody tr'));
       if (!trs.length) {
         return typeof setMsg === 'function'
           ? setMsg("No hay datos en el historial para exportar.", "err")
           : alert("No hay datos para exportar.");
       }
-    
+
       const grouped = {};
       const allRows = [];
-    
+
       trs.forEach(tr => {
         const cells = Array.from(tr.querySelectorAll('td')).map(td => td.innerText.trim());
         const rowObj = {};
         headers.forEach((h, i) => {
           rowObj[h] = cells[i] ?? '';
         });
-    
-        // Sacar YYYY-MM-DD (o la fecha que venga) de la primera columna 'Fecha'
+
         const rawDate = String(cells[0] || '').trim();
         const matchIso = rawDate.match(/\d{4}-\d{2}-\d{2}/);
         const matchCl = rawDate.match(/(\d{2})[\/\-](\d{2})[\/\-](\d{4})/);
         const dayKey = matchIso
           ? matchIso[0]
           : (matchCl ? `${matchCl[3]}-${matchCl[2]}-${matchCl[1]}` : (rawDate.slice(0, 10) || 'Sin_Fecha'));
-    
+
         if (!grouped[dayKey]) grouped[dayKey] = [];
         grouped[dayKey].push(rowObj);
         allRows.push(rowObj);
       });
-    
+
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(allRows), 'Todo');
-    
+
       Object.keys(grouped).sort().reverse().forEach(day => {
         const ws = XLSX.utils.json_to_sheet(grouped[day]);
         const sheetName = String(day).slice(0, 31).replace(/[:\\/?*\[\]]/g, '-');
         XLSX.utils.book_append_sheet(wb, ws, sheetName);
       });
-    
+
       XLSX.writeFile(wb, filename);
     }
+
+    window.exportStyledExcelByDay = exportStyledExcelByDay;
           
           const blob = new Blob(['\uFEFF' + html], { type: 'application/vnd.ms-excel;charset=utf-8;' });
           const url = URL.createObjectURL(blob);
