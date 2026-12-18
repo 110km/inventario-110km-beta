@@ -3277,5 +3277,93 @@ function renderArrive(el) {
     // ============ ARRANCAR ============
     initAuth();
   </script>
+  <!-- Bandeja mínima de SKUs pendientes -->
+<button id="btn-pendientes" type="button" onclick="abrirBandejaPendientes()"
+  style="position:fixed;right:16px;bottom:16px;z-index:9999;padding:10px 14px;border-radius:8px;border:1px solid #3f463d;background:#17100c;color:#fff;cursor:pointer;">
+  Pendientes (<span id="pendientes-count">0</span>)
+</button>
+
+<div id="modal-pendientes" style="display:none;position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.7);padding:24px;overflow:auto;">
+  <div style="max-width:720px;margin:0 auto;background:#17100c;color:#fff;border:1px solid #3f463d;border-radius:12px;padding:20px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+      <strong>SKUs pendientes</strong>
+      <button type="button" onclick="cerrarBandejaPendientes()">Cerrar</button>
+    </div>
+    <div id="lista-pendientes">Cargando...</div>
+  </div>
+</div>
+
+<script>
+async function procesarCodigoEscaneado({ codigo, origen = 'lector', sucursal = 'Oficina central', productos = [] }) {
+  const sb = window.supabaseClient || window.supabase;
+  const limpio = String(codigo || '').trim().toUpperCase();
+  if (!limpio || !sb) return { estado: 'vacio' };
+
+  const match = productos.find((p) => String(p.sku || '').trim().toUpperCase() === limpio);
+  if (match) return { estado: 'ok', producto: match };
+
+  const { data: existente, error: errSel } = await sb
+    .from('sku_pendientes')
+    .select('id, cantidad_vista')
+    .eq('codigo_detectado', limpio)
+    .eq('estado', 'pendiente')
+    .maybeSingle();
+  if (errSel) return { estado: 'error', error: errSel };
+
+  if (existente) {
+    const { error: errUpd } = await sb
+      .from('sku_pendientes')
+      .update({ cantidad_vista: (existente.cantidad_vista || 1) + 1 })
+      .eq('id', existente.id);
+    return errUpd ? { estado: 'error', error: errUpd } : { estado: 'pendiente', codigo: limpio };
+  }
+
+  const { error: errIns } = await sb.from('sku_pendientes').insert({
+    codigo_detectado: limpio, origen, sucursal, cantidad_vista: 1, estado: 'pendiente'
+  });
+  return errIns ? { estado: 'error', error: errIns } : { estado: 'pendiente', codigo: limpio };
+}
+
+async function resolverPendienteSku(pendienteId, skuOficial) {
+  const sb = window.supabaseClient || window.supabase;
+  const skuLimpio = String(skuOficial || '').trim();
+  if (!skuLimpio || !sb) return;
+  const { error } = await sb
+    .from('sku_pendientes')
+    .update({ estado: 'resuelto', sku_asignado: skuLimpio })
+    .eq('id', pendienteId);
+  if (error) return alert('Error al resolver: ' + error.message);
+  await abrirBandejaPendientes();
+}
+
+async function abrirBandejaPendientes() {
+  const sb = window.supabaseClient || window.supabase;
+  const modal = document.getElementById('modal-pendientes');
+  const cont = document.getElementById('lista-pendientes');
+  modal.style.display = 'block';
+  if (!sb) { cont.textContent = 'Falta cliente Supabase.'; return; }
+
+  const [{ data: pend }, { data: prods }] = await Promise.all([
+    sb.from('sku_pendientes').select('*').eq('estado', 'pendiente').order('creado_en', { ascending: false }),
+    sb.from('products').select('sku, name').order('name')
+  ]);
+
+  document.getElementById('pendientes-count').textContent = (pend || []).length;
+  if (!pend || !pend.length) { cont.innerHTML = '<p>Sin pendientes.</p>'; return; }
+
+  const opts = (prods || []).map((p) => `<option value="${p.sku}">${p.sku} — ${p.name}</option>`).join('');
+  cont.innerHTML = pend.map((row) => `
+    <div style="display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid #2b2b2b;">
+      <div style="flex:1;"><b>${row.codigo_detectado}</b> (${row.cantidad_vista}x · ${row.sucursal || '-'})</div>
+      <select id="sel-${row.id}">${opts}</select>
+      <button type="button" onclick="resolverPendienteSku('${row.id}', document.getElementById('sel-${row.id}').value)">Vincular</button>
+    </div>
+  `).join('');
+}
+
+function cerrarBandejaPendientes() {
+  document.getElementById('modal-pendientes').style.display = 'none';
+}
+</script>
 </body>
 </html>
