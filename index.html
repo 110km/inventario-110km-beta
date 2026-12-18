@@ -3396,12 +3396,44 @@ async function actualizarContadorPendientes() {
 async function resolverPendienteSku(pendienteId, skuOficial) {
   const skuLimpio = String(skuOficial || '').trim();
   if (!skuLimpio) return;
+
+  const { data: pendRow, error: errFetch } = await sb
+    .from('sku_pendientes')
+    .select('id, codigo_detectado')
+    .eq('id', pendienteId)
+    .maybeSingle();
+  if (errFetch) return alert('Error al leer pendiente: ' + errFetch.message);
+
+  const codigoDetectado = String(pendRow?.codigo_detectado || '').trim();
+
+  // Si el producto objetivo existe y no tiene SKU (o se pide actualizar), vinculamos el código detectado
+  const prodMatch = (typeof S !== 'undefined' && Array.isArray(S.products))
+    ? S.products.find(p => String(p.sku || '').trim().toUpperCase() === skuLimpio.toUpperCase())
+    : null;
+
+  if (prodMatch && codigoDetectado && codigoDetectado.toUpperCase() !== skuLimpio.toUpperCase()) {
+    const actualizarSku = confirm(
+      `Vincular "${codigoDetectado}" a "${prodMatch.name}" (SKU actual: ${prodMatch.sku || 'sin SKU'}).\n¿Quieres actualizar también products.sku a "${codigoDetectado}"?`
+    );
+    if (actualizarSku) {
+      const { error: errProd } = await sb
+        .from('products')
+        .update({ sku: codigoDetectado })
+        .eq('id', prodMatch.id);
+      if (errProd) return alert('No se pudo actualizar products.sku: ' + errProd.message);
+    }
+  }
+
   const { error } = await sb
     .from('sku_pendientes')
     .update({ estado: 'resuelto', sku_asignado: skuLimpio })
     .eq('id', pendienteId);
   if (error) return alert('Error al resolver: ' + error.message);
+
   if (typeof loadAll === 'function') await loadAll();
+  if (typeof S !== 'undefined' && (S.page === 'stock' || S.page === 'catalog')) {
+    renderBody();
+  }
   await abrirBandejaPendientes();
 }
 
