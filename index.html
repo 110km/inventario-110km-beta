@@ -3295,11 +3295,11 @@ function renderArrive(el) {
 
 <script>
 async function procesarCodigoEscaneado({ codigo, origen = 'lector', sucursal = 'Oficina central', productos = [] }) {
-  const sb = window.supabaseClient || window.supabase;
   const limpio = String(codigo || '').trim().toUpperCase();
-  if (!limpio || !sb) return { estado: 'vacio' };
+  if (!limpio) return { estado: 'vacio' };
 
-  const match = productos.find((p) => String(p.sku || '').trim().toUpperCase() === limpio);
+  const listaProds = (productos && productos.length) ? productos : (S.products || []);
+  const match = listaProds.find((p) => String(p.sku || '').trim().toUpperCase() === limpio);
   if (match) return { estado: 'ok', producto: match };
 
   const { data: existente, error: errSel } = await sb
@@ -3315,19 +3315,31 @@ async function procesarCodigoEscaneado({ codigo, origen = 'lector', sucursal = '
       .from('sku_pendientes')
       .update({ cantidad_vista: (existente.cantidad_vista || 1) + 1 })
       .eq('id', existente.id);
-    return errUpd ? { estado: 'error', error: errUpd } : { estado: 'pendiente', codigo: limpio };
+    if (errUpd) return { estado: 'error', error: errUpd };
+    await actualizarContadorPendientes();
+    return { estado: 'pendiente', codigo: limpio, repetido: true };
   }
 
   const { error: errIns } = await sb.from('sku_pendientes').insert({
     codigo_detectado: limpio, origen, sucursal, cantidad_vista: 1, estado: 'pendiente'
   });
-  return errIns ? { estado: 'error', error: errIns } : { estado: 'pendiente', codigo: limpio };
+  if (errIns) return { estado: 'error', error: errIns };
+  await actualizarContadorPendientes();
+  return { estado: 'pendiente', codigo: limpio, repetido: false };
+}
+
+async function actualizarContadorPendientes() {
+  const { count } = await sb
+    .from('sku_pendientes')
+    .select('id', { count: 'exact', head: true })
+    .eq('estado', 'pendiente');
+  const el = document.getElementById('pendientes-count');
+  if (el) el.textContent = count || 0;
 }
 
 async function resolverPendienteSku(pendienteId, skuOficial) {
-  const sb = window.supabaseClient || window.supabase;
   const skuLimpio = String(skuOficial || '').trim();
-  if (!skuLimpio || !sb) return;
+  if (!skuLimpio) return;
   const { error } = await sb
     .from('sku_pendientes')
     .update({ estado: 'resuelto', sku_asignado: skuLimpio })
@@ -3337,24 +3349,27 @@ async function resolverPendienteSku(pendienteId, skuOficial) {
 }
 
 async function abrirBandejaPendientes() {
-  const sb = window.supabaseClient || window.supabase;
   const modal = document.getElementById('modal-pendientes');
   const cont = document.getElementById('lista-pendientes');
   modal.style.display = 'block';
-  if (!sb) { cont.textContent = 'Falta cliente Supabase.'; return; }
 
-  const [{ data: pend }, { data: prods }] = await Promise.all([
+  const [{ data: pend, error: errP }, { data: prods, error: errPr }] = await Promise.all([
     sb.from('sku_pendientes').select('*').eq('estado', 'pendiente').order('creado_en', { ascending: false }),
     sb.from('products').select('sku, name').order('name')
   ]);
 
+  if (errP || errPr) {
+    cont.textContent = 'Error cargando datos: ' + (errP?.message || errPr?.message);
+    return;
+  }
+
   document.getElementById('pendientes-count').textContent = (pend || []).length;
   if (!pend || !pend.length) { cont.innerHTML = '<p>Sin pendientes.</p>'; return; }
 
-  const opts = (prods || []).map((p) => `<option value="${p.sku}">${p.sku} — ${p.name}</option>`).join('');
+  const opts = (prods || []).map((p) => `<option value="${esc(p.sku)}">${esc(p.sku)} — ${esc(p.name)}</option>`).join('');
   cont.innerHTML = pend.map((row) => `
     <div style="display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid #2b2b2b;">
-      <div style="flex:1;"><b>${row.codigo_detectado}</b> (${row.cantidad_vista}x · ${row.sucursal || '-'})</div>
+      <div style="flex:1;"><b>${esc(row.codigo_detectado)}</b> (${row.cantidad_vista}x · ${esc(row.sucursal || '-')})</div>
       <select id="sel-${row.id}">${opts}</select>
       <button type="button" onclick="resolverPendienteSku('${row.id}', document.getElementById('sel-${row.id}').value)">Vincular</button>
     </div>
