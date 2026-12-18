@@ -3355,7 +3355,7 @@ async function leerCodigoDesdeImagen(file, html5QrCode) {
 </button>
 
 <div id="modal-pendientes" style="display:none;position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.7);padding:24px;overflow:auto;">
-  <div style="max-width:720px;margin:0 auto;background:#17100c;color:#fff;border:1px solid #3f463d;border-radius:12px;padding:20px;">
+  <div style="max-width:960px;margin:0 auto;background:#17100c;color:#fff;border:1px solid #3f463d;border-radius:12px;padding:20px;">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
       <strong>SKUs pendientes</strong>
       <button type="button" onclick="cerrarBandejaPendientes()">Cerrar</button>
@@ -3408,9 +3408,10 @@ async function actualizarContadorPendientes() {
   if (el) el.textContent = count || 0;
 }
 
-async function resolverPendienteSku(pendienteId, skuOficial) {
+async function resolverPendienteSku(pendienteId, skuOficial, proveedorNombre = '') {
   const skuLimpio = String(skuOficial || '').trim();
-  if (!skuLimpio) return;
+  const provLimpio = String(proveedorNombre || '').trim() || null;
+  if (!skuLimpio) return alert('Selecciona un producto antes de vincular.');
 
   const { data: pendRow, error: errFetch } = await sb
     .from('sku_pendientes')
@@ -3421,7 +3422,6 @@ async function resolverPendienteSku(pendienteId, skuOficial) {
 
   const codigoDetectado = String(pendRow?.codigo_detectado || '').trim();
 
-  // Si el producto objetivo existe y no tiene SKU (o se pide actualizar), vinculamos el código detectado
   const prodMatch = (typeof S !== 'undefined' && Array.isArray(S.products))
     ? S.products.find(p => String(p.sku || '').trim().toUpperCase() === skuLimpio.toUpperCase())
     : null;
@@ -3439,10 +3439,18 @@ async function resolverPendienteSku(pendienteId, skuOficial) {
     }
   }
 
-  const { error } = await sb
+  let { error } = await sb
     .from('sku_pendientes')
-    .update({ estado: 'resuelto', sku_asignado: skuLimpio })
+    .update({ estado: 'resuelto', sku_asignado: skuLimpio, proveedor_nombre: provLimpio })
     .eq('id', pendienteId);
+
+  // Fallback si aún no agregaste proveedor_nombre en Supabase
+  if (error && /column|schema cache/i.test(error.message || '')) {
+    ({ error } = await sb
+      .from('sku_pendientes')
+      .update({ estado: 'resuelto', sku_asignado: skuLimpio })
+      .eq('id', pendienteId));
+  }
   if (error) return alert('Error al resolver: ' + error.message);
 
   if (typeof loadAll === 'function') await loadAll();
@@ -3457,9 +3465,10 @@ async function abrirBandejaPendientes() {
   const cont = document.getElementById('lista-pendientes');
   modal.style.display = 'block';
 
-  const [{ data: pend, error: errP }, { data: prods, error: errPr }] = await Promise.all([
+  const [{ data: pend, error: errP }, { data: prods, error: errPr }, { data: provs, error: errProv }] = await Promise.all([
     sb.from('sku_pendientes').select('*').eq('estado', 'pendiente').order('creado_en', { ascending: false }),
-    sb.from('products').select('sku, name').order('name')
+    sb.from('products').select('sku, name').order('name'),
+    sb.from('providers').select('name').order('name')
   ]);
 
   if (errP || errPr) {
@@ -3471,16 +3480,32 @@ async function abrirBandejaPendientes() {
   if (!pend || !pend.length) { cont.innerHTML = '<p>Sin pendientes.</p>'; return; }
 
   const validProds = (prods || []).filter(p => p.sku && String(p.sku).trim());
-  const opts = validProds.length
+  const optsProd = validProds.length
     ? validProds.map((p) => `<option value="${esc(p.sku)}">${esc(p.sku)} — ${esc(p.name)}</option>`).join('')
     : `<option value="">Sin productos con SKU</option>`;
-  cont.innerHTML = pend.map((row) => `
-    <div style="display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid #2b2b2b;">
-      <div style="flex:1;"><b>${esc(row.codigo_detectado)}</b> (${row.cantidad_vista}x · ${esc(row.sucursal || '-')})</div>
-      <select id="sel-${row.id}">${opts}</select>
-      <button type="button" onclick="resolverPendienteSku('${row.id}', document.getElementById('sel-${row.id}').value)">Vincular</button>
-    </div>
-  `).join('');
+
+  const listaProvs = (!errProv && Array.isArray(provs) && provs.length)
+    ? provs.map(x => x.name)
+    : ((typeof S !== 'undefined' && Array.isArray(S.providers)) ? S.providers.map(x => x.name) : []);
+
+  cont.innerHTML = pend.map((row) => {
+    const provActual = row.proveedor_nombre || '';
+    const optsProv = [
+      `<option value="">-- Sin proveedor --</option>`,
+      ...Array.from(new Set([provActual, ...listaProvs].filter(Boolean))).map(
+        (pr) => `<option value="${esc(pr)}" ${pr === provActual ? 'selected' : ''}>${esc(pr)}</option>`
+      )
+    ].join('');
+
+    return `
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid #2b2b2b;">
+        <div style="flex:1;min-width:190px;"><b>${esc(row.codigo_detectado)}</b> (${row.cantidad_vista}x · ${esc(row.sucursal || '-')})</div>
+        <select id="sel-${row.id}" style="max-width:240px;">${optsProd}</select>
+        <select id="prov-${row.id}" style="max-width:190px;">${optsProv}</select>
+        <button type="button" onclick="resolverPendienteSku('${row.id}', document.getElementById('sel-${row.id}').value, document.getElementById('prov-${row.id}').value)">Vincular</button>
+      </div>
+    `;
+  }).join('');
 }
 
 function cerrarBandejaPendientes() {
