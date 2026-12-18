@@ -573,6 +573,7 @@
 
     let html5QrCode = null;
     const isAdmin = () => S.role === 'admin';
+    const isSafeMediaUrl = u => /^(https?:\/\/|data:image\/(png|jpe?g|webp|gif);base64,)/i.test(String(u || '').trim());
 
     // ============ HELPERS ============
     function setMsg(text, type = 'info') {
@@ -726,7 +727,7 @@
               ` : ''}
             </div>
             <div class="img-modal-body">
-              <img src="${esc(current.url)}" alt="${esc(current.label)}">
+              <img src="${esc(isSafeMediaUrl(current.url) ? current.url : '')}" alt="${esc(current.label)}">
             </div>
           </div>
         `;
@@ -1130,7 +1131,7 @@ function downloadStyledExcel(filename, headerBg, headers, rowsHtml) {
       if (window.location.search.includes('code=') || window.location.hash.includes('access_token=')) {
         window.history.replaceState({}, document.title, window.location.pathname);
       }
-      await Promise.all([loadUserRole(), loadAll()]);
+      await Promise.all([loadUserRole(), loadAll(), actualizarContadorPendientes()]);
       renderBody();
       return true;
     }
@@ -1141,6 +1142,8 @@ function downloadStyledExcel(filename, headerBg, headers, rowsHtml) {
       } else if (event === 'SIGNED_OUT') {
         S.user = null;
         S.role = 'operator';
+        const cntEl = document.getElementById('pendientes-count');
+        if (cntEl) cntEl.textContent = '0';
         renderLogin();
       }
     });
@@ -1486,7 +1489,17 @@ function downloadStyledExcel(filename, headerBg, headers, rowsHtml) {
           const inp = document.getElementById('inp-search');
           if (inp) inp.value = S.search;
           renderStockListOnly();
-          if (!prod) setMsg(`Código "${code}" no encontrado en catálogo.`, "err");
+          if (!prod) {
+            const locName = S.locations.find(l => l.id === S.selectedLocation)?.name || 'Oficina central';
+            procesarCodigoEscaneado({ codigo: code, origen: 'camara_stock', sucursal: locName, productos: S.products })
+              .then(res => {
+                if (res && res.estado === 'pendiente') {
+                  setMsg(`Código "${code}" no encontrado: enviado a Pendientes.`, "info");
+                } else {
+                  setMsg(`Código "${code}" no encontrado en catálogo.`, "err");
+                }
+              });
+          }
         });
       });
 
@@ -1761,9 +1774,14 @@ function renderBuy(el) {
         addGridRow();
       });
 document.getElementById('btn-scan-buy').addEventListener('click', () => {
-        openScanner(code => {
+        openScanner(async code => {
           const prod = findProductBySkuOrCode(code) || findByCode(code);
           if (!prod) {
+            const locName = S.locations[0]?.name || 'Oficina central';
+            const res = await procesarCodigoEscaneado({ codigo: code, origen: 'lector', sucursal: locName, productos: S.products });
+            if (res.estado === 'pendiente') {
+              return setMsg(`Código "${code}" enviado a SKUs pendientes (${res.repetido ? 'repetido' : 'nuevo'}).`, "info");
+            }
             return setMsg(`Código "${code}" no encontrado en el catálogo.`, "err");
           }
 
@@ -1848,11 +1866,15 @@ document.getElementById('btn-scan-buy').addEventListener('click', () => {
         setMsg("Foto de OC quitada.", "info");
       });
 
-      document.addEventListener('click', e => {
-        if (!e.target.closest('td')) {
-          document.querySelectorAll('.combo-list.open').forEach(c => c.classList.remove('open'));
-        }
-      });
+      if (!window._buyComboDocListenerAttached) {
+        window._buyComboDocListenerAttached = true;
+        document.addEventListener('click', e => {
+          if (S.page !== 'buy') return;
+          if (!e.target.closest('td')) {
+            document.querySelectorAll('.combo-list.open').forEach(c => c.classList.remove('open'));
+          }
+        });
+      }
 
       document.getElementById('f-buy').addEventListener('submit', async e => {
         e.preventDefault();
@@ -3275,7 +3297,7 @@ function renderArrive(el) {
     }
 
     // ============ ARRANCAR ============
-    initAuth();
+    initAuth().then(() => actualizarContadorPendientes().catch(() => {}));
   </script>
   <!-- Bandeja mínima de SKUs pendientes -->
 <button id="btn-pendientes" type="button" onclick="abrirBandejaPendientes()"
@@ -3345,6 +3367,7 @@ async function resolverPendienteSku(pendienteId, skuOficial) {
     .update({ estado: 'resuelto', sku_asignado: skuLimpio })
     .eq('id', pendienteId);
   if (error) return alert('Error al resolver: ' + error.message);
+  if (typeof loadAll === 'function') await loadAll();
   await abrirBandejaPendientes();
 }
 
@@ -3366,7 +3389,10 @@ async function abrirBandejaPendientes() {
   document.getElementById('pendientes-count').textContent = (pend || []).length;
   if (!pend || !pend.length) { cont.innerHTML = '<p>Sin pendientes.</p>'; return; }
 
-  const opts = (prods || []).map((p) => `<option value="${esc(p.sku)}">${esc(p.sku)} — ${esc(p.name)}</option>`).join('');
+  const validProds = (prods || []).filter(p => p.sku && String(p.sku).trim());
+  const opts = validProds.length
+    ? validProds.map((p) => `<option value="${esc(p.sku)}">${esc(p.sku)} — ${esc(p.name)}</option>`).join('')
+    : `<option value="">Sin productos con SKU</option>`;
   cont.innerHTML = pend.map((row) => `
     <div style="display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid #2b2b2b;">
       <div style="flex:1;"><b>${esc(row.codigo_detectado)}</b> (${row.cantidad_vista}x · ${esc(row.sucursal || '-')})</div>
