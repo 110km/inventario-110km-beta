@@ -491,7 +491,7 @@
       .action-row { flex-direction: column; }
     }
   </style>
-<script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 </head>
 <body>
   <div id="app"></div>
@@ -823,11 +823,11 @@ function downloadStyledExcel(filename, headerBg, headers, rowsHtml) {
       URL.revokeObjectURL(url);
     }
 
-    function exportStyledExcelByDay(filename, headers, rowsHtml) {
-      if (typeof XLSX === 'undefined') {
+    functiasync function exportStyledExcelByDay(filename, headers, rowsHtml) {
+      if (typeof ExcelJS === 'undefined') {
         return typeof setMsg === 'function'
-          ? setMsg("No cargó la librería Excel (XLSX). Revisa tu conexión o recarga.", "err")
-          : alert("No cargó la librería Excel (XLSX).");
+          ? setMsg("No cargó la librería ExcelJS. Revisa tu conexión o recarga.", "err")
+          : alert("No cargó la librería ExcelJS.");
       }
 
       const tmp = document.createElement('table');
@@ -862,117 +862,164 @@ function downloadStyledExcel(filename, headerBg, headers, rowsHtml) {
         allRows.push(rowObj);
       });
 
-      const wb = XLSX.utils.book_new();
+      const wb = new ExcelJS.Workbook();
+      wb.creator = 'Inventario 110km';
+      wb.created = new Date();
 
-      const applySheetFormatting = (ws, rows) => {
-        const colWidths = headers.map((h, colIdx) => {
-          const maxLen = rows.reduce((acc, r) => Math.max(acc, String(r[h] ?? '').length), h.length);
-          return { wch: Math.min(Math.max(maxLen + 4, 12), 42) };
-        });
-        ws['!cols'] = colWidths;
-
-        const range = XLSX.utils.decode_range(ws['!ref'] || 'A1');
-        ws['!autofilter'] = { ref: XLSX.utils.encode_range(range) };
-
-        const headerFills = {
-          'Fecha': '1F2937',
-          'Estado': '374151',
-          'Producto': '1E3A8A',
-          'Planta / Bodega': '312E81',
-          'Cant. OC': '0F766E',
-          'Cant. Recibida': '0F766E',
-          'Diferencia': '9A3412',
-          'Control OC vs Factura': '14532D',
-          'Observación / Justificación': '3F3F46',
-          'Unidad': '374151',
-          'Proveedor': '4C1D95',
-          'N° OC': '78350F',
-          'N° Factura / Guía': '78350F'
-        };
-
-        for (let C = range.s.c; C <= range.e.c; ++C) {
-          const addr = XLSX.utils.encode_cell({ r: 0, c: C });
-          if (!ws[addr]) continue;
-          const hName = headers[C] || '';
-          const bgHex = headerFills[hName] || 'EA580C';
-          ws[addr].s = {
-            font: { name: 'Calibri', sz: 11, bold: true, color: { rgb: 'FFFFFF' } },
-            fill: { patternType: 'solid', fgColor: { rgb: bgHex } },
-            alignment: { horizontal: 'center', vertical: 'center', wrapText: true },
-            border: {
-              top: { style: 'thin', color: { rgb: 'D1D5DB' } },
-              bottom: { style: 'medium', color: { rgb: '111827' } },
-              left: { style: 'thin', color: { rgb: 'D1D5DB' } },
-              right: { style: 'thin', color: { rgb: 'D1D5DB' } }
-            }
-          };
-        }
-
-        const ctrlIdx = headers.indexOf('Control OC vs Factura');
-        const diffIdx = headers.indexOf('Diferencia');
-        const ocIdx = headers.indexOf('Cant. OC');
-        const recIdx = headers.indexOf('Cant. Recibida');
-
-        for (let R = 1; R <= range.e.r; ++R) {
-          const rowData = rows[R - 1] || {};
-          const ctrlVal = String(rowData['Control OC vs Factura'] || '');
-          const isDiff = ctrlVal.includes('DISCREPANCIA') || Number(rowData['Diferencia'] || 0) !== 0;
-          const isOk = ctrlVal.includes('OK');
-          const zebraBg = R % 2 === 0 ? 'F9FAFB' : 'FFFFFF';
-
-          for (let C = range.s.c; C <= range.e.c; ++C) {
-            const addr = XLSX.utils.encode_cell({ r: R, c: C });
-            if (!ws[addr]) continue;
-            let cellBg = zebraBg;
-            let fontColor = '111827';
-            let bold = false;
-
-            if (C === ctrlIdx) {
-              if (isDiff) { cellBg = 'FEE2E2'; fontColor = '991B1B'; bold = true; }
-              else if (isOk) { cellBg = 'DCFCE7'; fontColor = '166534'; bold = true; }
-              else { cellBg = 'FEF9C3'; fontColor = '854D0E'; bold = true; }
-            } else if (C === diffIdx && isDiff) {
-              cellBg = 'FEE2E2'; fontColor = '991B1B'; bold = true;
-            } else if (C === ocIdx || C === recIdx || C === diffIdx) {
-              ws[addr].z = '#,##0.##';
-            }
-
-            ws[addr].s = {
-              font: { name: 'Calibri', sz: 10.5, bold, color: { rgb: fontColor } },
-              fill: { patternType: 'solid', fgColor: { rgb: cellBg } },
-              alignment: {
-                horizontal: (C === ocIdx || C === recIdx || C === diffIdx) ? 'right' : 'left',
-                vertical: 'center',
-                wrapText: true
-              },
-              border: {
-                top: { style: 'thin', color: { rgb: 'E5E7EB' } },
-                bottom: { style: 'thin', color: { rgb: 'E5E7EB' } },
-                left: { style: 'thin', color: { rgb: 'E5E7EB' } },
-                right: { style: 'thin', color: { rgb: 'E5E7EB' } }
-              }
-            };
-          }
-        }
+      const headerColors = {
+        'Fecha': 'FF1F2937',
+        'Estado': 'FF374151',
+        'Producto': 'FF1E3A8A',
+        'Planta / Bodega': 'FF312E81',
+        'Cant. OC': 'FF0F766E',
+        'Cant. Recibida': 'FF0F766E',
+        'Diferencia': 'FF9A3412',
+        'Control OC vs Factura': 'FF14532D',
+        'Observación / Justificación': 'FF3F3F46',
+        'Unidad': 'FF374151',
+        'Proveedor': 'FF4C1D95',
+        'N° OC': 'FF78350F',
+        'N° Factura / Guía': 'FF78350F'
       };
 
-      const wsTodo = XLSX.utils.json_to_sheet(allRows, { header: headers });
-      applySheetFormatting(wsTodo, allRows);
-      XLSX.utils.book_append_sheet(wb, wsTodo, 'Todo');
+      const parseNum = (v) => {
+        const n = Number(String(v ?? '').replace(/[^0-9.-]/g, ''));
+        return Number.isFinite(n) ? n : 0;
+      };
+
+      const buildSheet = (sheetName, rows, titleLabel) => {
+        const ws = wb.addWorksheet(sheetName, {
+          views: [{ state: 'frozen', ySplit: 4, showGridLines: true }]
+        });
+
+        // Banner de título
+        ws.mergeCells(1, 1, 1, headers.length);
+        const titleCell = ws.getCell(1, 1);
+        titleCell.value = `CONTROL DE INVENTARIO 110KM — ${titleLabel}`;
+        titleCell.font = { name: 'Calibri', size: 14, bold: true, color: { argb: 'FFFFFFFF' } };
+        titleCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFB45309' } };
+        titleCell.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
+        ws.getRow(1).height = 28;
+
+        // Subtítulo / resumen
+        const diffRows = rows.filter(r => String(r['Control OC vs Factura'] || '').includes('DISCREPANCIA') || parseNum(r['Diferencia']) !== 0).length;
+        ws.mergeCells(2, 1, 2, headers.length);
+        const subCell = ws.getCell(2, 1);
+        subCell.value = `Registros: ${rows.length}  |  Con discrepancia: ${diffRows}  |  Generado: ${new Date().toLocaleString('es-CL')}`;
+        subCell.font = { name: 'Calibri', size: 10, italic: true, color: { argb: 'FF374151' } };
+        subCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFEF3C7' } };
+        subCell.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
+        ws.getRow(2).height = 20;
+
+        ws.getRow(3).height = 8;
+
+        // Encabezados (fila 4)
+        const headerRow = ws.getRow(4);
+        headerRow.height = 26;
+        headers.forEach((h, i) => {
+          const cell = headerRow.getCell(i + 1);
+          cell.value = h;
+          cell.font = { name: 'Calibri', size: 11, bold: true, color: { argb: 'FFFFFFFF' } };
+          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: headerColors[h] || 'FFEA580C' } };
+          cell.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
+          cell.border = {
+            top: { style: 'thin', color: { argb: 'FFD1D5DB' } },
+            bottom: { style: 'medium', color: { argb: 'FF111827' } },
+            left: { style: 'thin', color: { argb: 'FFD1D5DB' } },
+            right: { style: 'thin', color: { argb: 'FFD1D5DB' } }
+          };
+        });
+
+        const ctrlIdx = headers.indexOf('Control OC vs Factura') + 1;
+        const diffIdx = headers.indexOf('Diferencia') + 1;
+        const ocIdx = headers.indexOf('Cant. OC') + 1;
+        const recIdx = headers.indexOf('Cant. Recibida') + 1;
+
+        rows.forEach((r, rIdx) => {
+          const rowNum = 5 + rIdx;
+          const row = ws.getRow(rowNum);
+          const ctrlVal = String(r['Control OC vs Factura'] || '');
+          const diffNum = parseNum(r['Diferencia']);
+          const isDiff = ctrlVal.includes('DISCREPANCIA') || diffNum !== 0;
+          const isOk = ctrlVal.includes('OK');
+          const zebraBg = rIdx % 2 === 1 ? 'FFF9FAFB' : 'FFFFFFFF';
+
+          let maxLines = 1;
+          headers.forEach((h, cIdx) => {
+            const colNum = cIdx + 1;
+            const cell = row.getCell(colNum);
+            const rawVal = r[h] ?? '';
+
+            if (colNum === ocIdx || colNum === recIdx || colNum === diffIdx) {
+              cell.value = parseNum(rawVal);
+              cell.numFmt = '#,##0.##';
+              cell.alignment = { vertical: 'middle', horizontal: 'right' };
+            } else {
+              cell.value = rawVal;
+              cell.alignment = { vertical: 'middle', horizontal: 'left', wrapText: true };
+              const lines = String(rawVal).split(/\r?\n/).length + Math.floor(String(rawVal).length / 32);
+              if (lines > maxLines) maxLines = lines;
+            }
+
+            let fillArgb = zebraBg === 'FFFFFFFF' ? 'FFFFFFFF' : 'FFF9FAFB';
+            let fontColor = 'FF111827';
+            let bold = false;
+
+            if (colNum === ctrlIdx) {
+              if (isDiff) { fillArgb = 'FFFEE2E2'; fontColor = 'FF991B1B'; bold = true; }
+              else if (isOk) { fillArgb = 'FFDCFCE7'; fontColor = 'FF166534'; bold = true; }
+              else { fillArgb = 'FFFEF9C3'; fontColor = 'FF854D0E'; bold = true; }
+            } else if (colNum === diffIdx && isDiff) {
+              fillArgb = 'FFFEE2E2'; fontColor = 'FF991B1B'; bold = true;
+            }
+
+            cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: fillArgb } };
+            cell.font = { name: 'Calibri', size: 10.5, bold, color: { argb: fontColor } };
+            cell.border = {
+              top: { style: 'thin', color: { argb: 'FFE5E7EB' } },
+              bottom: { style: 'thin', color: { argb: 'FFE5E7EB' } },
+              left: { style: 'thin', color: { argb: 'FFE5E7EB' } },
+              right: { style: 'thin', color: { argb: 'FFE5E7EB' } }
+            };
+          });
+
+          row.height = Math.min(Math.max(maxLines * 16 + 6, 22), 64);
+        });
+
+        // Autofiltro en encabezados
+        const lastColLetter = ws.getColumn(headers.length).letter;
+        const lastRowNum = Math.max(4, 4 + rows.length);
+        ws.autoFilter = `A4:${lastColLetter}${lastRowNum}`;
+
+        // Anchos de columna
+        headers.forEach((h, i) => {
+          const maxLen = rows.reduce((m, r) => Math.max(m, String(r[h] ?? '').length), h.length);
+          ws.getColumn(i + 1).width = Math.min(Math.max(maxLen + 5, 13), 42);
+        });
+      };
+
+      buildSheet('Todo', allRows, 'TODOS LOS REGISTROS');
 
       Object.keys(grouped).sort().reverse().forEach(day => {
-        const ws = XLSX.utils.json_to_sheet(grouped[day], { header: headers });
-        applySheetFormatting(ws, grouped[day]);
-        const sheetName = String(day).slice(0, 31).replace(/[:\\/?*\[\]]/g, '-');
-        XLSX.utils.book_append_sheet(wb, ws, sheetName);
+        const safeName = String(day).slice(0, 31).replace(/[:\\/?*\[\]]/g, '-');
+        buildSheet(safeName, grouped[day], `DÍA ${day}`);
       });
 
-      XLSX.writeFile(wb, filename, { cellStyles: true });
+      const buffer = await wb.xlsx.writeBuffer();
+      const blob = new Blob([buffer], {
+        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+      });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename.endsWith('.xlsx') ? filename : `${filename}.xlsx`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
     }
 
-    window.exportStyledExcelByDay = exportStyledExcelByDay;
-    
-        async function loadUserRole() {
+    window.exportStyledExcelByDay = exportStyledExcelByDay;        async function loadUserRole() {
           if (!S.email) {
             S.role = 'operator';
             return;
