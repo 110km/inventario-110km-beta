@@ -1041,24 +1041,50 @@ function downloadStyledExcel(filename, headerBg, headers, rowsHtml) {
           }
         }
     
-        async function loadAll() {
-          const [prods, locs, movs, provs] = await Promise.all([
-            sb.from('products').select('*').order('name'),
-            sb.from('locations').select('*').order('name'),
-            sb.from('movements').select('*, products(name, sku, unit), locations(name)').order('created_at', { ascending: false }).limit(500),
-            sb.from('providers').select('*').order('name')
-          ]);
-    
-          if (prods.data) S.products = prods.data;
-          if (locs.data) S.locations = locs.data;
-          if (movs.data) S.movements = movs.data;
-          S.providers = provs.data || [];
-    
-          S.lowStockProducts = S.products.filter(p => calcProductStock(p.id) <= (p.min_stock || 0));
-          S.pendingMovements = S.movements.filter(m => m.status === 'pending');
-        }
-    
-        function calcProductStock(productId) {
+       async function fetchAllProducts() {
+  const pageSize = 1000;
+  let from = 0;
+  const all = [];
+
+  while (true) {
+    const { data, error } = await sb
+      .from('products')
+      .select('*')
+      .order('name')
+      .range(from, from + pageSize - 1);
+
+    if (error) throw error;
+    if (!data || data.length === 0) break;
+
+    all.push(...data);
+    if (data.length < pageSize) break;
+    from += pageSize;
+  }
+
+  return all.filter(p => p.active !== false);
+}
+
+function isLowStock(product, qty) {
+  const min = Number(product?.min_stock || 0);
+  return min > 0 && qty < min;
+}
+
+async function loadAll() {
+  const [prods, locs, movs, provs] = await Promise.all([
+    fetchAllProducts(),
+    sb.from('locations').select('*').order('name'),
+    sb.from('movements').select('*, products(name, sku, unit), locations(name)').order('created_at', { ascending: false }).limit(500),
+    sb.from('providers').select('*').order('name')
+  ]);
+
+  S.products = prods || [];
+  if (locs.data) S.locations = locs.data;
+  if (movs.data) S.movements = movs.data;
+  S.providers = provs.data || [];
+
+  S.lowStockProducts = S.products.filter(p => isLowStock(p, calcProductStock(p.id)));
+  S.pendingMovements = S.movements.filter(m => m.status === 'pending');
+}        function calcProductStock(productId) {
           return S.movements
             .filter(m => m.product_id === productId && m.status === 'received' && m.kind === 'in')
             .reduce((sum, m) => sum + Number(m.quantity || 0), 0)
@@ -1410,7 +1436,7 @@ function downloadStyledExcel(filename, headerBg, headers, rowsHtml) {
         ? `<div class="empty-state"><p>No hay productos que coincidan.</p></div>`
         : filtered.map(p => {
             const qty = S.selectedLocation ? calcStockByLocation(p.id, S.selectedLocation) : calcProductStock(p.id);
-            const isLow = qty <= (p.min_stock || 0);
+            const isLow = isLowStock(p, qty);
             const unit = p.unit || 'unid.';
             return `
               <div class="list-item ${isLow ? 'stock-low' : ''}">
@@ -3218,14 +3244,16 @@ async function leerCodigoDesdeImagen(file, html5QrCode) {
     async function extractDocumentItemsFromPhoto(file, docType = 'oc') {
       const compactDataUrl = await fileToCompactDataUrl(file, 1400, 0.78);
       const base64Data = compactDataUrl.split(',')[1];
-
+      const { data: { session } } = await sb.auth.getSession();
+      const token = session?.access_token || SB_ANON;
       const endpoint = `${SB_URL}/functions/v1/parse-document`;
 
       const res = await fetch(endpoint, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'apikey': SB_ANON
+          'apikey': SB_ANON,
+          'Authorization': `Bearer ${token}`
         },
         body: JSON.stringify({
           doc_type: docType,
@@ -3522,4 +3550,4 @@ function cerrarBandejaPendientes() {
 }
 </script>
 </body>
-</html>
+</htm
