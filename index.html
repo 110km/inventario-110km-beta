@@ -2205,7 +2205,7 @@ function renderArrive(el) {
 
         const cmpBtn = e.target.closest('button[data-compare-group]');
         if (cmpBtn) {
-          const ids = cmpBtn.dataset.cancelGroup ? [] : cmpBtn.dataset.compareGroup.split(',').filter(Boolean);
+          const ids = (cmpBtn.dataset.compareGroup || '').split(',').filter(Boolean);
           const leadId = cmpBtn.dataset.leadId;
           const panel = document.querySelector(`[data-cmp-panel="${leadId}"]`);
           const fileInput = document.querySelector(`input[data-file="${leadId}"]`);
@@ -2221,15 +2221,19 @@ function renderArrive(el) {
               invoiceFile,
               ocUrl: leadMov.oc_url || null
             });
+            const cmpMap = new Map((cmp.items || []).map(x => [String(x.movement_id), x]));
             const rowsHtml = groupMovs.map(m => {
+              const itemCmp = cmpMap.get(String(m.id));
               const expQty = Number(m.expected_qty ?? m.quantity ?? 0);
               const recQty = Number(document.querySelector(`input[data-qty="${m.id}"]`)?.value ?? 0);
-              const diff = recQty - expQty;
+              const factQty = itemCmp && Number.isFinite(Number(itemCmp.qty_invoice)) ? Number(itemCmp.qty_invoice) : recQty;
+              const diff = factQty - expQty;
               const diffLabel = diff === 0 ? 'OK (0)' : (diff > 0 ? `+${diff}` : `${diff}`);
               const color = diff === 0 ? '#4ade80' : '#f87171';
               return `<tr>
                 <td style="padding:5px 6px;border-bottom:1px solid var(--border);">${esc(m.products?.name || 'Producto')}</td>
                 <td style="padding:5px 6px;border-bottom:1px solid var(--border);text-align:right;font-family:'JetBrains Mono',monospace;">${expQty}</td>
+                <td style="padding:5px 6px;border-bottom:1px solid var(--border);text-align:right;font-family:'JetBrains Mono',monospace;">${factQty}</td>
                 <td style="padding:5px 6px;border-bottom:1px solid var(--border);text-align:right;font-family:'JetBrains Mono',monospace;">${recQty}</td>
                 <td style="padding:5px 6px;border-bottom:1px solid var(--border);text-align:right;font-family:'JetBrains Mono',monospace;color:${color};font-weight:700;">${diffLabel}</td>
               </tr>`;
@@ -2240,7 +2244,7 @@ function renderArrive(el) {
               panel.innerHTML = `
                 <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap;">
                   <span class="badge ${badgeClass}">${badgeText}</span>
-                  <span style="font-size:11.5px;color:var(--muted);">Fuente: ${esc(cmp.source === 'ai' ? 'IA + control' : 'Control local')}</span>
+                  <span style="font-size:11.5px;color:var(--muted);">Fuente: ${esc(cmp.source || 'Control local')}</span>
                 </div>
                 <div style="margin-bottom:8px;color:var(--text-secondary);">${esc(cmp.summary || '')}</div>
                 <div style="overflow-x:auto;">
@@ -2249,6 +2253,7 @@ function renderArrive(el) {
                       <tr style="color:var(--muted);text-align:left;">
                         <th style="padding:4px 6px;">Producto</th>
                         <th style="padding:4px 6px;text-align:right;">OC</th>
+                        <th style="padding:4px 6px;text-align:right;">Factura</th>
                         <th style="padding:4px 6px;text-align:right;">Recibido</th>
                         <th style="padding:4px 6px;text-align:right;">Dif.</th>
                       </tr>
@@ -3464,6 +3469,22 @@ async function compareOcVsInvoice({ ocRef, pendingItems, invoiceFile, ocUrl }) {
       const token = session?.access_token || SB_ANON;
 
       const lead = (pendingItems && pendingItems[0]) || {};
+      let parsedInvoice = null;
+      if (invoiceFile) {
+        try {
+          parsedInvoice = await extractDocumentItemsFromPhoto(invoiceFile, 'invoice');
+        } catch (_) {
+          parsedInvoice = null;
+        }
+      }
+
+      const parsedItems = Array.isArray(parsedInvoice?.items) ? parsedInvoice.items : [];
+      const parsedMap = new Map(
+        parsedItems
+          .map(it => [String(it.sku || it.product_id || '').trim().toUpperCase(), it])
+          .filter(([k]) => Boolean(k))
+      );
+
       const ocPayload = {
         proveedor: lead.provider_name || '',
         bodega: lead.locations?.name || '',
@@ -3476,33 +3497,44 @@ async function compareOcVsInvoice({ ocRef, pendingItems, invoiceFile, ocUrl }) {
       };
 
       const facturaPayload = {
-        proveedor: lead.provider_name || '',
-        bodega: lead.locations?.name || '',
+        proveedor: parsedInvoice?.provider_name || lead.provider_name || '',
+        bodega: parsedInvoice?.location || lead.locations?.name || '',
         items: (pendingItems || []).map(m => {
+          const skuKey = String(m.products?.sku || m.product_id || '').trim().toUpperCase();
+          const matchedParsed = parsedMap.get(skuKey);
           const inputEl = document.querySelector(`input[data-qty="${m.id}"]`);
           const qtyInput = inputEl ? Number(inputEl.value) : Number(m.quantity ?? m.expected_qty ?? 0);
+          const qtyFact = matchedParsed && Number.isFinite(Number(matchedParsed.qty))
+            ? Number(matchedParsed.qty)
+            : (Number.isFinite(qtyInput) ? qtyInput : 0);
           return {
             sku: m.products?.sku || m.product_id || '',
             name: m.products?.name || '',
-            cantidad: Number.isFinite(qtyInput) ? qtyInput : 0,
-            costo_unitario: Number(m.unit_cost ?? m.products?.unit_cost ?? 0)
+            cantidad: qtyFact,
+            costo_unitario: Number(matchedParsed?.unit_cost ?? m.unit_cost ?? m.products?.unit_cost ?? 0)
           };
         })
       };
 
       const det = compareOcVsFactura(ocPayload, facturaPayload, { priceTolerancePct: 0 });
-      const localCompare = () => {
+      const buildLocalCompare = (sourceLabel = 'deterministic') => {
         const items = (pendingItems || []).map(m => {
           const qtyOc = Number(m.expected_qty ?? m.quantity ?? 0);
+          const skuKey = String(m.products?.sku || m.product_id || '').trim().toUpperCase();
+          const matchedParsed = parsedMap.get(skuKey);
           const inputEl = document.querySelector(`input[data-qty="${m.id}"]`);
           const qtyInput = inputEl ? Number(inputEl.value) : qtyOc;
-          const diff = qtyInput - qtyOc;
+          const qtyInvoice = matchedParsed && Number.isFinite(Number(matchedParsed.qty))
+            ? Number(matchedParsed.qty)
+            : qtyInput;
+          const diff = qtyInvoice - qtyOc;
           return {
             movement_id: m.id,
             sku: m.products?.sku || '',
             name: m.products?.name || '',
             qty_oc: qtyOc,
-            qty_invoice: qtyInput,
+            qty_invoice: qtyInvoice,
+            qty_received: qtyInput,
             diff,
             status: diff === 0 ? 'ok' : 'discrepancy'
           };
@@ -3512,12 +3544,12 @@ async function compareOcVsInvoice({ ocRef, pendingItems, invoiceFile, ocUrl }) {
           if (a.type === 'PROVEEDOR') return `Proveedor OC "${a.oc}" vs Factura "${a.factura}"`;
           if (a.type === 'SKU_FALTANTE') return `Falta SKU ${a.sku}`;
           if (a.type === 'SKU_EXTRA') return `SKU extra ${a.sku}`;
-          if (a.type === 'CANTIDAD') return `Cant ${a.sku}: OC ${a.oc} vs ${a.factura}`;
-          if (a.type === 'PRECIO_UNITARIO') return `Precio ${a.sku}: OC ${a.oc} vs ${a.factura} (${a.diffPct}%)`;
+          if (a.type === 'CANTIDAD') return `Cant ${a.sku}: OC ${a.oc} vs Factura ${a.factura}`;
+          if (a.type === 'PRECIO_UNITARIO') return `Precio ${a.sku}: OC ${a.oc} vs Factura ${a.factura} (${a.diffPct}%)`;
           return a.type;
         });
         return {
-          source: 'deterministic',
+          source: sourceLabel,
           status: det.status,
           alerts: det.alerts,
           has_discrepancy: det.status !== 'OK',
@@ -3526,8 +3558,9 @@ async function compareOcVsInvoice({ ocRef, pendingItems, invoiceFile, ocUrl }) {
         };
       };
 
+      const localResult = buildLocalCompare(parsedItems.length ? 'IA (parse-document) + control' : 'Control local');
       if (det.status === 'OK' && !invoiceBase64) {
-        return localCompare();
+        return localResult;
       }
 
       try {
@@ -3542,29 +3575,26 @@ async function compareOcVsInvoice({ ocRef, pendingItems, invoiceFile, ocUrl }) {
             oc_ref: ocRef,
             oc_url: ocUrl || null,
             invoice_base64: invoiceBase64,
+            parsed_invoice: parsedInvoice,
             deterministic_status: det.status,
             deterministic_alerts: det.alerts,
-            items: (pendingItems || []).map(m => ({
-              movement_id: m.id,
-              sku: m.products?.sku || '',
-              name: m.products?.name || '',
-              qty_oc: Number(m.expected_qty ?? m.quantity ?? 0),
-              qty_received: Number(document.querySelector(`input[data-qty="${m.id}"]`)?.value ?? 0)
-            }))
+            items: localResult.items
           })
         });
-        if (!res.ok) return localCompare();
+        if (!res.ok) return localResult;
         const data = await res.json();
+        const hasDiff = Boolean(data.has_discrepancy ?? (det.status !== 'OK'));
         return {
-          source: 'ai',
+          ...localResult,
+          ...data,
+          source: parsedItems.length ? 'IA (parse-document) + control' : (data.source || 'ai'),
           status: data.status || det.status,
           alerts: data.alerts || det.alerts,
-          has_discrepancy: Boolean(data.has_discrepancy ?? (det.status !== 'OK')),
-          summary: data.summary || localCompare().summary,
-          ...data
+          has_discrepancy: hasDiff,
+          summary: data.summary || localResult.summary
         };
       } catch (_) {
-        return localCompare();
+        return localResult;
       }
     }
     async function extractDocumentItemsFromPhoto(file, docType = 'oc') {
