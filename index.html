@@ -2154,6 +2154,16 @@ function renderArrive(el) {
                 <div class="photo-preview-box" data-file-preview="${esc(firstId)}"></div>
               </div>
 
+              <div class="card" style="background:rgba(0,0,0,.22);border-style:dashed;margin-bottom:14px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+                  <strong style="color:var(--accent-bright);font-size:13.5px;">Comparación OC vs. Factura</strong>
+                  <button class="btn btn-xs btn-outline" type="button" data-compare-group="${esc(allIds)}" data-lead-id="${esc(firstId)}">Comparar OC vs Factura</button>
+                </div>
+                <div data-cmp-panel="${esc(firstId)}" style="font-size:12.5px;color:var(--muted);">
+                  Ajusta las cantidades recibidas o sube la foto de la factura y pulsa <strong>Comparar OC vs Factura</strong> para ver diferencias antes de confirmar.
+                </div>
+              </div>
+
               <div class="action-row">
                 <button class="btn" type="button" data-confirm-group="${esc(allIds)}" data-lead-id="${esc(firstId)}">Confirmar llegada completa</button>
                 ${isAdmin() ? `<button class="btn btn-outline btn-danger" type="button" data-cancel-group="${esc(allIds)}">Cancelar pedido</button>` : ''}
@@ -2193,7 +2203,70 @@ function renderArrive(el) {
           return;
         }
 
-        const cancelBtn = e.target.closest('button[data-cancel-group]');
+        const cmpBtn = e.target.closest('button[data-compare-group]');
+        if (cmpBtn) {
+          const ids = cmpBtn.dataset.cancelGroup ? [] : cmpBtn.dataset.compareGroup.split(',').filter(Boolean);
+          const leadId = cmpBtn.dataset.leadId;
+          const panel = document.querySelector(`[data-cmp-panel="${leadId}"]`);
+          const fileInput = document.querySelector(`input[data-file="${leadId}"]`);
+          const invoiceFile = fileInput?.files?.[0] || null;
+          const groupMovs = S.pendingMovements.filter(m => ids.includes(String(m.id)));
+          const leadMov = groupMovs[0] || {};
+          if (panel) panel.innerHTML = '<span style="color:var(--accent-bright);">Comparando OC vs Factura…</span>';
+          cmpBtn.disabled = true;
+          try {
+            const cmp = await compareOcVsInvoice({
+              ocRef: leadMov.oc_ref || '',
+              pendingItems: groupMovs,
+              invoiceFile,
+              ocUrl: leadMov.oc_url || null
+            });
+            const rowsHtml = groupMovs.map(m => {
+              const expQty = Number(m.expected_qty ?? m.quantity ?? 0);
+              const recQty = Number(document.querySelector(`input[data-qty="${m.id}"]`)?.value ?? 0);
+              const diff = recQty - expQty;
+              const diffLabel = diff === 0 ? 'OK (0)' : (diff > 0 ? `+${diff}` : `${diff}`);
+              const color = diff === 0 ? '#4ade80' : '#f87171';
+              return `<tr>
+                <td style="padding:5px 6px;border-bottom:1px solid var(--border);">${esc(m.products?.name || 'Producto')}</td>
+                <td style="padding:5px 6px;border-bottom:1px solid var(--border);text-align:right;font-family:'JetBrains Mono',monospace;">${expQty}</td>
+                <td style="padding:5px 6px;border-bottom:1px solid var(--border);text-align:right;font-family:'JetBrains Mono',monospace;">${recQty}</td>
+                <td style="padding:5px 6px;border-bottom:1px solid var(--border);text-align:right;font-family:'JetBrains Mono',monospace;color:${color};font-weight:700;">${diffLabel}</td>
+              </tr>`;
+            }).join('');
+            const badgeClass = cmp.has_discrepancy ? 'badge-red' : 'badge-green';
+            const badgeText = cmp.has_discrepancy ? 'Discrepancia detectada' : 'Cuadra OK';
+            if (panel) {
+              panel.innerHTML = `
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap;">
+                  <span class="badge ${badgeClass}">${badgeText}</span>
+                  <span style="font-size:11.5px;color:var(--muted);">Fuente: ${esc(cmp.source === 'ai' ? 'IA + control' : 'Control local')}</span>
+                </div>
+                <div style="margin-bottom:8px;color:var(--text-secondary);">${esc(cmp.summary || '')}</div>
+                <div style="overflow-x:auto;">
+                  <table style="width:100%;border-collapse:collapse;font-size:12px;">
+                    <thead>
+                      <tr style="color:var(--muted);text-align:left;">
+                        <th style="padding:4px 6px;">Producto</th>
+                        <th style="padding:4px 6px;text-align:right;">OC</th>
+                        <th style="padding:4px 6px;text-align:right;">Recibido</th>
+                        <th style="padding:4px 6px;text-align:right;">Dif.</th>
+                      </tr>
+                    </thead>
+                    <tbody>${rowsHtml}</tbody>
+                  </table>
+                </div>
+              `;
+            }
+          } catch (err) {
+            if (panel) panel.innerHTML = `<span style="color:#f87171;">Error al comparar: ${esc(err.message || err)}</span>`;
+          } finally {
+            cmpBtn.disabled = false;
+          }
+          return;
+        }
+
+                const cancelBtn = e.target.closest('button[data-cancel-group]');
         if (cancelBtn) {
           if (!isAdmin()) return setMsg("Solo un administrador puede cancelar pedidos.", "err");
           const ids = cancelBtn.dataset.cancelGroup.split(',').filter(Boolean);
