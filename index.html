@@ -3272,19 +3272,117 @@ async function leerCodigoDesdeImagen(file, html5QrCode) {
         html5QrCode.stop().catch(() => {});
       }
     }
+
+    function normalizeText(v = '') {
+      return String(v || '')
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/\b(spa|ltda|sa|s\.a\.|eirl)\b/g, ' ')
+        .replace(/[^a-z0-9]+/g, ' ')
+        .trim();
+    }
+
+    function compareOcVsFactura(oc, factura, { priceTolerancePct = 0 } = {}) {
+      const alerts = [];
+
+      if (oc.proveedor && factura.proveedor && normalizeText(oc.proveedor) !== normalizeText(factura.proveedor)) {
+        alerts.push({ severity: 'HIGH', type: 'PROVEEDOR', oc: oc.proveedor, factura: factura.proveedor });
+      }
+      if (oc.bodega && factura.bodega && normalizeText(oc.bodega) !== normalizeText(factura.bodega)) {
+        alerts.push({ severity: 'MEDIUM', type: 'BODEGA', oc: oc.bodega, factura: factura.bodega });
+      }
+
+      const ocMap = new Map((oc.items || []).map((i) => [String(i.sku || i.product_id || '').trim().toUpperCase(), i]));
+      const facMap = new Map((factura.items || []).map((i) => [String(i.sku || i.product_id || '').trim().toUpperCase(), i]));
+
+      for (const [key, oItem] of ocMap) {
+        const fItem = facMap.get(key);
+        if (!fItem) {
+          alerts.push({ severity: 'HIGH', type: 'SKU_FALTANTE', sku: oItem.sku || key, desc: oItem.descripcion || oItem.name || '' });
+          continue;
+        }
+        const qtyOc = Number(oItem.cantidad ?? oItem.expected_qty ?? 0);
+        const qtyFac = Number(fItem.cantidad ?? fItem.quantity ?? 0);
+        if (qtyOc !== qtyFac) {
+          alerts.push({
+            severity: 'MEDIUM',
+            type: 'CANTIDAD',
+            sku: oItem.sku || key,
+            oc: qtyOc,
+            factura: qtyFac
+          });
+        }
+        const puOc = Number(oItem.costo_unitario ?? 0);
+        const puFac = Number(fItem.costo_unitario ?? 0);
+        if (puOc > 0 && puFac > 0) {
+          const diffPct = Math.abs(puFac - puOc) / puOc * 100;
+          if (diffPct > priceTolerancePct) {
+            alerts.push({
+              severity: 'HIGH',
+              type: 'PRECIO_UNITARIO',
+              sku: oItem.sku || key,
+              oc: puOc,
+              factura: puFac,
+              diffPct: Number(diffPct.toFixed(2))
+            });
+          }
+        }
+      }
+
+      for (const [key, fItem] of facMap) {
+        if (!ocMap.has(key)) {
+          alerts.push({ severity: 'HIGH', type: 'SKU_EXTRA', sku: fItem.sku || key, desc: fItem.descripcion || fItem.name || '' });
+        }
+      }
+
+      const status = alerts.some((a) => a.severity === 'HIGH')
+        ? 'BLOQUEAR_O_REVISAR'
+        : (alerts.length ? 'REVISAR' : 'OK');
+
+      return { status, alerts };
+    }
+
 async function compareOcVsInvoice({ ocRef, pendingItems, invoiceFile, ocUrl }) {
       const invoiceCompact = invoiceFile ? await fileToCompactDataUrl(invoiceFile, 1400, 0.78) : null;
       const invoiceBase64 = invoiceCompact ? invoiceCompact.split(',')[1] : null;
       const { data: { session } } = await sb.auth.getSession();
       const token = session?.access_token || SB_ANON;
 
+      const lead = (pendingItems && pendingItems[0]) || {};
+      const ocPayload = {
+        proveedor: lead.provider_name || '',
+        bodega: lead.locations?.name || '',
+        items: (pendingItems || []).map(m => ({
+          sku: m.products?.sku || m.product_id || '',
+          name: m.products?.name || '',
+          cantidad: Number(m.expected_qty ?? m.quantity ?? 0),
+          costo_unitario: Number(m.unit_cost ?? m.products?.unit_cost ?? 0)
+        }))
+      };
+
+      const facturaPayload = {
+        proveedor: lead.provider_name || '',
+        bodega: lead.locations?.name || '',
+        items: (pendingItems || []).map(m => {
+          const inputEl = document.querySelector(`input[data-qty="${m.id}"]`);
+          const qtyInput = inputEl ? Number(inputEl.value) : Number(m.quantity ?? m.expected_qty ?? 0);
+          return {
+            sku: m.products?.sku || m.product_id || '',
+            name: m.products?.name || '',
+            cantidad: Number.isFinite(qtyInput) ? qtyInput : 0,
+            costo_unitario: Number(m.unit_cost ?? m.products?.unit_cost ?? 0)
+          };
+        })
+      };
+
+      const det = compareOcVsFactura(ocPayload, facturaPayload, { priceTolerancePct: 0 });
       const localCompare = () => {
-        const diffs = [];
-        const items = pendingItems.map(m => {
+        const items = (pendingItems || []).map(m => {
           const qtyOc = Number(m.expected_qty ?? m.quantity ?? 0);
-          const qtyInput = Number(document.querySelector(`input[data-qty="${m.id}"]`)?.value ?? qtyOc);
+          const inputEl = document.querySelector(`input[data-qty="${m.id}"]`);
+          const qtyInput = inputEl ? Number(inputEl.value) : qtyOc;
           const diff = qtyInput - qtyOc;
-          if (diff !== 0) diffs.push(`${m.products?.name || m.product_id}: OC ${qtyOc} vs Recibido ${qtyInput}`);
           return {
             movement_id: m.id,
             sku: m.products?.sku || '',
@@ -3295,13 +3393,28 @@ async function compareOcVsInvoice({ ocRef, pendingItems, invoiceFile, ocUrl }) {
             status: diff === 0 ? 'ok' : 'discrepancy'
           };
         });
+        const alertTexts = det.alerts.map(a => {
+          if (a.type === 'BODEGA') return `Bodega OC "${a.oc}" vs Factura "${a.factura}"`;
+          if (a.type === 'PROVEEDOR') return `Proveedor OC "${a.oc}" vs Factura "${a.factura}"`;
+          if (a.type === 'SKU_FALTANTE') return `Falta SKU ${a.sku}`;
+          if (a.type === 'SKU_EXTRA') return `SKU extra ${a.sku}`;
+          if (a.type === 'CANTIDAD') return `Cant ${a.sku}: OC ${a.oc} vs ${a.factura}`;
+          if (a.type === 'PRECIO_UNITARIO') return `Precio ${a.sku}: OC ${a.oc} vs ${a.factura} (${a.diffPct}%)`;
+          return a.type;
+        });
         return {
-          source: 'local',
-          has_discrepancy: diffs.length > 0,
-          summary: diffs.length ? `Diferencias: ${diffs.join(' | ')}` : 'Cantidades coinciden con la OC.',
+          source: 'deterministic',
+          status: det.status,
+          alerts: det.alerts,
+          has_discrepancy: det.status !== 'OK',
+          summary: alertTexts.length ? alertTexts.join(' | ') : 'OC y Factura cuadran.',
           items
         };
       };
+
+      if (det.status === 'OK' && !invoiceBase64) {
+        return localCompare();
+      }
 
       try {
         const res = await fetch(`${SB_URL}/functions/v1/compare-oc-invoice`, {
@@ -3315,7 +3428,9 @@ async function compareOcVsInvoice({ ocRef, pendingItems, invoiceFile, ocUrl }) {
             oc_ref: ocRef,
             oc_url: ocUrl || null,
             invoice_base64: invoiceBase64,
-            items: pendingItems.map(m => ({
+            deterministic_status: det.status,
+            deterministic_alerts: det.alerts,
+            items: (pendingItems || []).map(m => ({
               movement_id: m.id,
               sku: m.products?.sku || '',
               name: m.products?.name || '',
@@ -3326,7 +3441,14 @@ async function compareOcVsInvoice({ ocRef, pendingItems, invoiceFile, ocUrl }) {
         });
         if (!res.ok) return localCompare();
         const data = await res.json();
-        return { source: 'ai', ...data };
+        return {
+          source: 'ai',
+          status: data.status || det.status,
+          alerts: data.alerts || det.alerts,
+          has_discrepancy: Boolean(data.has_discrepancy ?? (det.status !== 'OK')),
+          summary: data.summary || localCompare().summary,
+          ...data
+        };
       } catch (_) {
         return localCompare();
       }
@@ -3451,13 +3573,6 @@ async function compareOcVsInvoice({ ocRef, pendingItems, invoiceFile, ocUrl }) {
       }
     }
 
-    if (typeof window.actualizarContadorPendientes !== 'function') {
-      window.actualizarContadorPendientes = async function() {
-        const { count } = await sb.from('sku_pendientes').select('id', { count: 'exact', head: true }).eq('estado', 'pendiente');
-        const el = document.getElementById('pendientes-count');
-        if (el) el.textContent = count || 0;
-      };
-    }
 
     // ============ ARRANCAR ============
     initAuth().then(() => {
