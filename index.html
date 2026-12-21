@@ -754,7 +754,7 @@
             }
             mov[current.col] = null;
             await loadAll();
-            renderHistoryListOnly();
+            if (typeof renderHistoryListOnly === 'function') { renderHistoryListOnly(); }
             setMsg("Foto borrada del movimiento.", "ok");
             renderModalContent();
           });
@@ -3384,9 +3384,16 @@ async function leerCodigoDesdeImagen(file, html5QrCode) {
 
 <div id="modal-pendientes" style="display:none;position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.7);padding:24px;overflow:auto;">
   <div style="max-width:960px;margin:0 auto;background:#17100c;color:#fff;border:1px solid #3f463d;border-radius:12px;padding:20px;">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
-      <strong>SKUs pendientes</strong>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:8px;flex-wrap:wrap;">
+      <strong style="color:#fbbf24;">SKUs pendientes</strong>
       <button type="button" onclick="cerrarBandejaPendientes()">Cerrar</button>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 210px auto;gap:8px;margin-bottom:12px;">
+      <input id="filtro-pendientes-texto" type="text" placeholder="Filtrar por código, sucursal o proveedor..." oninput="filtrarBandejaPendientes()" style="padding:8px 10px;border-radius:8px;border:1px solid #3a271c;background:#0c0806;color:#fff7ed;">
+      <select id="filtro-pendientes-sucursal" onchange="filtrarBandejaPendientes()" style="padding:8px 10px;border-radius:8px;border:1px solid #3a271c;background:#0c0806;color:#fff7ed;">
+        <option value="">Todas las sucursales</option>
+      </select>
+      <button type="button" onclick="limpiarFiltroPendientes()" style="padding:8px 12px;border-radius:8px;border:1px solid #3a271c;background:#221711;color:#edd9c4;cursor:pointer;">Limpiar</button>
     </div>
     <div id="lista-pendientes">Cargando...</div>
   </div>
@@ -3488,6 +3495,62 @@ async function resolverPendienteSku(pendienteId, skuOficial, proveedorNombre = '
   await abrirBandejaPendientes();
 }
 
+let _pendientesCache = [];
+let _prodsOptsPendHtml = '';
+let _listaProvsPendCache = [];
+
+function _normPend(v) {
+  return String(v || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+}
+
+function renderFilasPendientes(filas) {
+  const cont = document.getElementById('lista-pendientes');
+  if (!cont) return;
+  if (!filas || !filas.length) {
+    cont.innerHTML = '<p style="color:#b89878;">Sin pendientes que coincidan con el filtro.</p>';
+    return;
+  }
+  cont.innerHTML = filas.map((row) => {
+    const provActual = row.proveedor_nombre || '';
+    const optsProv = [
+      '<option value="">-- Sin proveedor --</option>',
+      ...Array.from(new Set([provActual, ..._listaProvsPendCache].filter(Boolean))).map(
+        (pr) => `<option value="${esc(pr)}" ${pr === provActual ? 'selected' : ''}>${esc(pr)}</option>`
+      )
+    ].join('');
+
+    return `
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid #2b2b2b;">
+        <div style="flex:1;min-width:190px;"><b style="color:#fbbf24;">${esc(row.codigo_detectado)}</b> (${row.cantidad_vista}x · ${esc(row.sucursal || '-')})</div>
+        <select id="sel-${row.id}" style="max-width:240px;">${_prodsOptsPendHtml}</select>
+        <select id="prov-${row.id}" style="max-width:190px;">${optsProv}</select>
+        <button type="button" onclick="resolverPendienteSku('${row.id}', document.getElementById('sel-${row.id}').value, document.getElementById('prov-${row.id}').value)">Vincular</button>
+        <button type="button" onclick="borrarPendienteSku('${row.id}')" style="background:#7f1d1d;color:#fff;border:none;padding:4px 8px;border-radius:4px;cursor:pointer;">Borrar</button>
+      </div>
+    `;
+  }).join('');
+}
+
+function filtrarBandejaPendientes() {
+  const txt = _normPend(document.getElementById('filtro-pendientes-texto')?.value);
+  const suc = document.getElementById('filtro-pendientes-sucursal')?.value || '';
+  const filtradas = _pendientesCache.filter((row) => {
+    if (suc && String(row.sucursal || '') !== suc) return false;
+    if (!txt) return true;
+    const hay = _normPend([row.codigo_detectado, row.sucursal, row.proveedor_nombre, row.sku_asignado].join(' '));
+    return hay.includes(txt);
+  });
+  renderFilasPendientes(filtradas);
+}
+
+function limpiarFiltroPendientes() {
+  const inp = document.getElementById('filtro-pendientes-texto');
+  const sel = document.getElementById('filtro-pendientes-sucursal');
+  if (inp) inp.value = '';
+  if (sel) sel.value = '';
+  renderFilasPendientes(_pendientesCache);
+}
+
 async function abrirBandejaPendientes() {
   const modal = document.getElementById('modal-pendientes');
   const cont = document.getElementById('lista-pendientes');
@@ -3503,48 +3566,39 @@ async function abrirBandejaPendientes() {
     cont.textContent = 'Error cargando datos: ' + (errP?.message || errPr?.message);
     return;
   }
-  
-  document.getElementById('pendientes-count').textContent = (pend || []).length;
-  if (!pend || !pend.length) { cont.innerHTML = '<p>Sin pendientes.</p>'; return; }
+
+  _pendientesCache = pend || [];
+  document.getElementById('pendientes-count').textContent = _pendientesCache.length;
+
+  const selSuc = document.getElementById('filtro-pendientes-sucursal');
+  if (selSuc) {
+    const prevSuc = selSuc.value;
+    const sucursales = Array.from(new Set(_pendientesCache.map(r => r.sucursal).filter(Boolean))).sort((a, b) => a.localeCompare(b, 'es'));
+    selSuc.innerHTML = '<option value="">Todas las sucursales</option>' +
+      sucursales.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join('');
+    if (sucursales.includes(prevSuc)) selSuc.value = prevSuc;
+  }
 
   const validProds = (prods || []).filter(p => p.sku && String(p.sku).trim());
-  const optsProd = validProds.length
+  _prodsOptsPendHtml = validProds.length
     ? validProds.map((p) => `<option value="${esc(p.sku)}">${esc(p.sku)} — ${esc(p.name)}</option>`).join('')
     : `<option value="">Sin productos con SKU</option>`;
 
-  const listaProvs = (!errProv && Array.isArray(provs) && provs.length)
+  _listaProvsPendCache = (!errProv && Array.isArray(provs) && provs.length)
     ? provs.map(x => x.name)
     : ((typeof S !== 'undefined' && Array.isArray(S.providers)) ? S.providers.map(x => x.name) : []);
 
-  cont.innerHTML = pend.map((row) => {
-    const provActual = row.proveedor_nombre || '';
-    const optsProv = [
-      `<option value="">-- Sin proveedor --</option>`,
-      ...Array.from(new Set([provActual, ...listaProvs].filter(Boolean))).map(
-        (pr) => `<option value="${esc(pr)}" ${pr === provActual ? 'selected' : ''}>${esc(pr)}</option>`
-      )
-    ].join('');
-
-    return `
-      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid #2b2b2b;">
-        <div style="flex:1;min-width:190px;"><b>${esc(row.codigo_detectado)}</b> (${row.cantidad_vista}x · ${esc(row.sucursal || '-')})</div>
-        <select id="sel-${row.id}" style="max-width:240px;">${optsProd}</select>
-        <select id="prov-${row.id}" style="max-width:190px;">${optsProv}</select>
-       <button type="button" onclick="resolverPendienteSku('${row.id}', document.getElementById('sel-${row.id}').value, document.getElementById('prov-${row.id}').value)">Vincular</button>
-      <button type="button" onclick="borrarPendienteSku('${row.id}')" style="background:#7f1d1d;color:#fff;border:none;padding:4px 8px;border-radius:4px;cursor:pointer;">Borrar</button>
-      </div>
-    `;
-  }).join('');
+  filtrarBandejaPendientes();
 }
 
-      async function borrarPendienteSku(pendienteId) {
-      if (!confirm('¿Borrar este registro de SKU pendiente?')) return;
-      const { error } = await sb.from('sku_pendientes').delete().eq('id', pendienteId);
-      if (error) return alert('Error al borrar: ' + error.message);
-      await abrirBandejaPendientes();
-    }
+async function borrarPendienteSku(pendienteId) {
+  if (!confirm('¿Borrar este registro de SKU pendiente?')) return;
+  const { error } = await sb.from('sku_pendientes').delete().eq('id', pendienteId);
+  if (error) return alert('Error al borrar: ' + error.message);
+  await actualizarContadorPendientes();
+  await abrirBandejaPendientes();
+}
 
-  
 function cerrarBandejaPendientes() {
   document.getElementById('modal-pendientes').style.display = 'none';
 }
