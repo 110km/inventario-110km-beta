@@ -2238,19 +2238,51 @@ function renderArrive(el) {
             }
           }
 
+       const groupMovs = S.pendingMovements.filter(m => ids.includes(String(m.id)));
+          const leadMov = groupMovs[0] || {};
+          const cmp = await compareOcVsInvoice({
+            ocRef: leadMov.oc_ref || '',
+            pendingItems: groupMovs,
+            invoiceFile: hasInvoicePhoto ? fileInput.files[0] : null,
+            ocUrl: leadMov.oc_url || null
+          });
+
+          const qtyDiffs = updates.filter(u => u.real_qty !== u.expQty);
+          if (cmp.has_discrepancy || qtyDiffs.length > 0) {
+            const detalle = cmp.summary || qtyDiffs.map(d => `OC ${d.expQty} vs Rec ${d.real_qty}`).join(', ');
+            const okDiff = confirm(
+              `⚠️ Discrepancia OC vs Factura (${cmp.source === 'ai' ? 'IA' : 'control'}):\n${detalle}\n\n¿Confirmar llegada de todas formas?`
+            );
+            if (!okDiff) {
+              confirmBtn.disabled = false;
+              confirmBtn.textContent = "Confirmar llegada completa";
+              return;
+            }
+          }
+
+          const tagCmp = cmp.has_discrepancy
+            ? `[IA OC vs Factura: DISCREPANCIA - ${cmp.summary || 'revisar'}]`
+            : `[IA OC vs Factura: OK]`;
+
           for (const u of updates) {
+            const noteWithCmp = u.note
+              ? (u.note.includes('IA OC vs Factura') ? u.note : `${u.note} ${tagCmp}`)
+              : tagCmp;
+
             const updateData = {
               status: 'received',
               quantity: u.real_qty,
               expected_qty: u.expQty,
               invoice_ref,
-              note: u.note
+              note: noteWithCmp,
+              oc_invoice_comparison: cmp
             };
             if (invoice_url) updateData.invoice_url = invoice_url;
 
             const { error } = await sb.from('movements').update(updateData).eq('id', u.id);
             if (error) {
-              confirmBtn.disabled = false; confirmBtn.textContent = "Confirmar llegada completa";
+              confirmBtn.disabled = false;
+              confirmBtn.textContent = "Confirmar llegada completa";
               return setMsg("Error al confirmar ítem: " + error.message, "err");
             }
           }
@@ -3240,7 +3272,65 @@ async function leerCodigoDesdeImagen(file, html5QrCode) {
         html5QrCode.stop().catch(() => {});
       }
     }
+async function compareOcVsInvoice({ ocRef, pendingItems, invoiceFile, ocUrl }) {
+      const invoiceCompact = invoiceFile ? await fileToCompactDataUrl(invoiceFile, 1400, 0.78) : null;
+      const invoiceBase64 = invoiceCompact ? invoiceCompact.split(',')[1] : null;
+      const { data: { session } } = await sb.auth.getSession();
+      const token = session?.access_token || SB_ANON;
 
+      const localCompare = () => {
+        const diffs = [];
+        const items = pendingItems.map(m => {
+          const qtyOc = Number(m.expected_qty ?? m.quantity ?? 0);
+          const qtyInput = Number(document.querySelector(`input[data-qty="${m.id}"]`)?.value ?? qtyOc);
+          const diff = qtyInput - qtyOc;
+          if (diff !== 0) diffs.push(`${m.products?.name || m.product_id}: OC ${qtyOc} vs Recibido ${qtyInput}`);
+          return {
+            movement_id: m.id,
+            sku: m.products?.sku || '',
+            name: m.products?.name || '',
+            qty_oc: qtyOc,
+            qty_invoice: qtyInput,
+            diff,
+            status: diff === 0 ? 'ok' : 'discrepancy'
+          };
+        });
+        return {
+          source: 'local',
+          has_discrepancy: diffs.length > 0,
+          summary: diffs.length ? `Diferencias: ${diffs.join(' | ')}` : 'Cantidades coinciden con la OC.',
+          items
+        };
+      };
+
+      try {
+        const res = await fetch(`${SB_URL}/functions/v1/compare-oc-invoice`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'apikey': SB_ANON,
+            'Authorization': `Bearer ${token}`
+          },
+          body: JSON.stringify({
+            oc_ref: ocRef,
+            oc_url: ocUrl || null,
+            invoice_base64: invoiceBase64,
+            items: pendingItems.map(m => ({
+              movement_id: m.id,
+              sku: m.products?.sku || '',
+              name: m.products?.name || '',
+              qty_oc: Number(m.expected_qty ?? m.quantity ?? 0),
+              qty_received: Number(document.querySelector(`input[data-qty="${m.id}"]`)?.value ?? 0)
+            }))
+          })
+        });
+        if (!res.ok) return localCompare();
+        const data = await res.json();
+        return { source: 'ai', ...data };
+      } catch (_) {
+        return localCompare();
+      }
+    }
     async function extractDocumentItemsFromPhoto(file, docType = 'oc') {
       const compactDataUrl = await fileToCompactDataUrl(file, 1400, 0.78);
       const base64Data = compactDataUrl.split(',')[1];
