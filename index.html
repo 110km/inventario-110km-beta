@@ -576,8 +576,9 @@
     const isSafeMediaUrl = u => /^(https?:\/\/|data:image\/(png|jpe?g|webp|gif);base64,)/i.test(String(u || '').trim());
 
     // ============ HELPERS ============
-    function setMsg(text, type = 'info') {
-      const el = document.getElementById('msg');
+    function setMsg(text, type = 'info', targetId = null) {
+      const id = targetId || (document.getElementById('msg-app') ? 'msg-app' : 'msg-login');
+      const el = document.getElementById(id);
       if (!el) return;
       el.textContent = text;
       el.className = text ? 'msg msg-' + type : 'msg';
@@ -1069,17 +1070,35 @@ function isLowStock(product, qty) {
   return min > 0 && qty < min;
 }
 
+async function fetchAllMovements(pageSize = 1000) {
+  let all = [];
+  let from = 0;
+  while (true) {
+    const { data, error } = await sb
+      .from('movements')
+      .select('*, products(name, sku, unit), locations(name)')
+      .order('created_at', { ascending: false })
+      .range(from, from + pageSize - 1);
+    if (error) throw error;
+    if (!data || !data.length) break;
+    all = all.concat(data);
+    if (data.length < pageSize) break;
+    from += pageSize;
+  }
+  return all;
+}
+
 async function loadAll() {
   const [prods, locs, movs, provs] = await Promise.all([
     fetchAllProducts(),
     sb.from('locations').select('*').order('name'),
-    sb.from('movements').select('*, products(name, sku, unit), locations(name)').order('created_at', { ascending: false }).limit(500),
+    fetchAllMovements(),
     sb.from('providers').select('*').order('name')
   ]);
 
   S.products = prods || [];
   if (locs.data) S.locations = locs.data;
-  if (movs.data) S.movements = movs.data;
+  S.movements = movs || [];
   S.providers = provs.data || [];
 
   S.lowStockProducts = S.products.filter(p => isLowStock(p, calcProductStock(p.id)));
@@ -1230,7 +1249,7 @@ async function loadAll() {
             </span>
           </button>
           
-          <p class="msg" id="msg" role="status"></p>
+          <p class="msg" id="msg-login" role="status"></p>
         </main>
       </div>`;
 
@@ -1280,7 +1299,7 @@ async function loadAll() {
         </header>
         <main class="app-body">
           <div id="view-container"></div>
-          <p class="msg" id="msg" role="status"></p>
+          <p class="msg" id="msg-app" role="status"></p>
         </main>
       `;
 
@@ -1478,7 +1497,7 @@ async function loadAll() {
             <option value="qty_asc" ${S.stockSort === 'qty_asc' ? 'selected' : ''}>Cantidad: Menor a mayor</option>
           </select>
         </div>
-        <div id="scanner-box"></div>
+        <div id="scanner-box-stock"></div>
         <div id="stock-list"></div>
       `;
 
@@ -1532,32 +1551,44 @@ async function loadAll() {
         });
       });
 
-      document.getElementById('btn-export-stock').addEventListener('click', () => {
+      document.getElementById('btn-export-stock').addEventListener('click', async () => {
         const locObj = S.locations.find(l => l.id === S.selectedLocation);
         const locLabel = locObj ? locObj.name : 'Todas las bodegas';
-        const rowsHtml = getSortedStockProducts().map(p => {
+        const rows = getSortedStockProducts().map(p => {
           const qty = S.selectedLocation ? calcStockByLocation(p.id, S.selectedLocation) : calcProductStock(p.id);
           const isLow = isLowStock(p, qty);
-          const statusStyle = isLow
-            ? 'background:#fde8e8;color:#b91c1c;font-weight:bold;'
-            : 'background:#dcfce7;color:#15803d;font-weight:bold;';
-          return `<tr>
-            <td style="padding:5px 8px;border:1px solid #ccc;">${esc(p.name)}</td>
-            <td style="padding:5px 8px;border:1px solid #ccc;">${esc(p.sku || '')}</td>
-            <td style="padding:5px 8px;border:1px solid #ccc;">${esc(locLabel)}</td>
-            <td style="padding:5px 8px;border:1px solid #ccc;text-align:right;font-weight:bold;">${qty}</td>
-            <td style="padding:5px 8px;border:1px solid #ccc;">${esc(p.unit || 'unid.')}</td>
-            <td style="padding:5px 8px;border:1px solid #ccc;text-align:right;">${p.min_stock || 0}</td>
-            <td style="padding:5px 8px;border:1px solid #ccc;${statusStyle}">${isLow ? '⚠️ Stock bajo' : '✅ OK'}</td>
-          </tr>`;
-        }).join('');
-
-        downloadStyledExcel(
-          `stock_110km_${new Date().toISOString().slice(0, 10)}.xls`,
-          '#EA580C',
-          ['Producto', 'SKU', 'Planta / Bodega', 'Stock Actual', 'Unidad', 'Stock Mínimo', 'Estado'],
-          rowsHtml
-        );
+          return {
+            name: p.name || '',
+            sku: p.sku || '',
+            loc: locLabel,
+            qty: Number(qty),
+            unit: p.unit || 'unid.',
+            min: Number(p.min_stock || 0),
+            status: isLow ? 'Stock bajo' : 'OK'
+          };
+        });
+        if (typeof ExcelJS === 'undefined') {
+          return setMsg('No cargó ExcelJS para exportar .xlsx.', 'err');
+        }
+        const wb = new ExcelJS.Workbook();
+        const ws = wb.addWorksheet('Stock');
+        ws.columns = [
+          { header: 'Producto', key: 'name', width: 36 },
+          { header: 'SKU', key: 'sku', width: 18 },
+          { header: 'Planta / Bodega', key: 'loc', width: 24 },
+          { header: 'Stock Actual', key: 'qty', width: 14 },
+          { header: 'Unidad', key: 'unit', width: 12 },
+          { header: 'Stock Mínimo', key: 'min', width: 14 },
+          { header: 'Estado', key: 'status', width: 14 }
+        ];
+        rows.forEach(r => ws.addRow(r));
+        const buf = await wb.xlsx.writeBuffer();
+        const blob = new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `stock_110km_${new Date().toISOString().slice(0, 10)}.xlsx`;
+        a.click();
+        URL.revokeObjectURL(a.href);
       });
     }
 
@@ -1658,7 +1689,7 @@ function renderBuy(el) {
                 <button class="btn btn-xs btn-outline" id="btn-add-buy-row" type="button">+ Agregar fila</button>
               </div>
             </div>
-            <div id="scanner-box"></div>
+            <div id="scanner-box-buy"></div>
               <div style="overflow:visible;border:1px solid var(--border,#e5e7eb);border-radius:12px;padding:10px">
                 <table style="width:100%;table-layout:fixed;border-collapse:collapse;font-size:14px">
                   <thead>
@@ -2264,6 +2295,7 @@ function renderArrive(el) {
             ? `[IA OC vs Factura: DISCREPANCIA - ${cmp.summary || 'revisar'}]`
             : `[IA OC vs Factura: OK]`;
 
+          const failedUpdates = [];
           for (const u of updates) {
             const noteWithCmp = u.note
               ? (u.note.includes('IA OC vs Factura') ? u.note : `${u.note} ${tagCmp}`)
@@ -2281,10 +2313,17 @@ function renderArrive(el) {
 
             const { error } = await sb.from('movements').update(updateData).eq('id', u.id);
             if (error) {
-              confirmBtn.disabled = false;
-              confirmBtn.textContent = "Confirmar llegada completa";
-              return setMsg("Error al confirmar ítem: " + error.message, "err");
+              failedUpdates.push({ id: u.id, message: error.message });
             }
+          }
+          if (failedUpdates.length > 0) {
+            confirmBtn.disabled = false;
+            confirmBtn.textContent = "Confirmar llegada completa";
+            const okCount = updates.length - failedUpdates.length;
+            return setMsg(
+              `Se confirmaron ${okCount} de ${updates.length} ítem(s). Fallaron: ${failedUpdates.map(f => f.id + ' (' + f.message + ')').join('; ')}`,
+              "err"
+            );
           }
 
           await loadAll();
@@ -3163,8 +3202,10 @@ function renderArrive(el) {
     }
 
     // ============ ESCÁNER (QR + CÓDIGOS DE BARRAS 1D + FOTO) ============
-    function openScanner(onDetected) {
-      const box = document.getElementById('scanner-box');
+    function openScanner(onDetected, boxId = null) {
+      const box = document.getElementById(
+        boxId || ['scanner-box-stock', 'scanner-box-buy', 'scanner-box'].find(id => document.getElementById(id))
+      );
       if (!box) return;
       stopScanner();
       box.innerHTML = `
