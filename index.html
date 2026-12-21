@@ -42,8 +42,6 @@ input:focus,select:focus{border-color:var(--accent);outline:3px solid rgba(234,8
 .login-hero h1{margin:0;font-size:24px;color:#fff}
 .login-card{background:#fff;margin:-28px 18px 24px;padding:24px 20px;border-radius:20px;border:1px solid var(--line);box-shadow:0 8px 24px rgba(0,0,0,.06)}
 .login-card h2{margin:0 0 4px;font-size:20px}
-.login{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;gap:12px}
-.login .logo{width:56px;height:56px;border-radius:16px;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center}
 details.add{margin-top:18px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:4px 16px 16px}
 details.add summary{cursor:pointer;font-weight:600;padding:12px 0;color:var(--accent)}
 .mov{display:flex;align-items:center;gap:12px}
@@ -74,7 +72,6 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 const $app = document.getElementById("app");
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = n => new Intl.NumberFormat("es-CL", { maximumFractionDigits: 2 }).format(Number(n) || 0);
-const norm = s => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
 const UNITS = ["unid.", "pares", "rollos", "cajas", "paquetes", "bidones", "litros", "kg"];
 const ICON = {
   stock: '<path d="M3 7l9-4 9 4-9 4-9-4z"/><path d="M3 7v10l9 4 9-4V7"/><path d="M12 11v10"/>',
@@ -107,24 +104,18 @@ const S = {
 };
 const TITLES = { stock: "Stock", buy: "Registrar compra", in: "Confirmar llegada", hist: "Movimientos" };
 const locName = id => (S.locations.find(l => l.id === id) || {}).name || "—";
-
-const PROVEEDORES_110KM = [
-  "DIPROLAB SPA", "SEGURYCEL", "DIVERSEY CHILE", "SPARTAN DE CHILE",
-  "ESSITY / TORK", "PROSEGURIDAD", "KARCHER CHILE", "SIALPRO",
-  "SODIMAC", "A&G INDUSTRIAL"
-];
-
-function isLowStock(product, qty) {
-  const min = Number(product && product.min_stock) || 0;
-  return min > 0 && Number(qty) <= min;
-}
+const norm = s => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+const isLowStock = (p, qty) => {
+  const min = Number(p.min_stock) || 0;
+  return min > 0 && qty <= min;
+};
 
 /* ---------- datos ---------- */
 async function loadAll() {
   const [p, l, m, sup] = await Promise.all([
     sb.from("products").select("*").eq("active", true).order("name"),
     sb.from("locations").select("*").order("name"),
-    sb.from("movements").select("*, products(name,unit), locations(name)").order("created_at", { ascending: false }).limit(150),
+    sb.from("movements").select("*, products(name,unit), locations(name)").order("created_at", { ascending: false }).limit(500),
     sb.from("suppliers").select("*").eq("active", true).order("name")
   ]);
   const err = p.error || l.error || m.error || sup.error;
@@ -132,7 +123,7 @@ async function loadAll() {
   S.products = p.data || [];
   S.locations = l.data || [];
   S.movs = m.data || [];
-  S.suppliers = (sup.data && sup.data.length) ? sup.data.map(s => s.name) : PROVEEDORES_110KM;
+  S.suppliers = sup.data || [];
 
   const map = {};
   S.movs.forEach(mv => {
@@ -200,7 +191,6 @@ function renderLogin() {
     const btn = e.target.querySelector("button");
     btn.disabled = true; setMsg("Iniciando sesión…");
     const email = document.getElementById("email").value.trim().toLowerCase();
-    S.email = email;
     const password = document.getElementById("pass").value;
     const { error } = await sb.auth.signInWithPassword({ email, password });
     btn.disabled = false;
@@ -209,9 +199,9 @@ function renderLogin() {
 }
 
 function renderDenied() {
-  $app.innerHTML = `<main class="login"><div class="logo">${svg("stock", 26)}</div><h1>Sin acceso</h1>
+  $app.innerHTML = `<main class="login-wrap"><div class="box"><div class="logo">${svg("stock", 26)}</div><h1>Sin acceso</h1>
   <p class="muted">El correo <b>${esc(S.user.email)}</b> no está autorizado para usar este inventario. Usa tu correo de la empresa.</p>
-  <button class="btn" id="out">Salir</button></main>`;
+  <button class="btn" id="out">Salir</button></div></main>`;
   document.getElementById("out").addEventListener("click", () => sb.auth.signOut());
 }
 
@@ -221,8 +211,7 @@ function renderApp() {
   <header><h1 id="title"></h1><button class="link" id="out">Salir</button></header>
   <section id="body"></section>
   <nav aria-label="Secciones">${tabs.map(([k, t]) =>
-    `<button data-tab="${k}" class="${S.tab === k ? "on" : ""}" ${S.tab === k ? 'aria-current="page"' : ""}>${svg(k === "buy" ? "in" : (k === "hist" ? "hist" : k))}${t}</button>`
-  ).join("")}</nav>`;
+    `<button data-tab="${k}" class="${S.tab === k ? "on" : ""}" ${S.tab === k ? 'aria-current="page"' : ""}>${svg(k === "buy" ? "in" : (k === "hist" ? "hist" : k))}${t}</button>`).join("")}</nav>`;
   document.getElementById("out").addEventListener("click", () => sb.auth.signOut());
   document.querySelectorAll("nav button").forEach(b => b.addEventListener("click", () => { S.tab = b.dataset.tab; renderApp(); }));
   renderBody();
@@ -261,9 +250,7 @@ function stockListHTML() {
 
   return items.map(p => {
     const info = t[p.id] || { total: 0, loc: [] };
-    const pill = info.total <= 0
-      ? ["bad", "Sin stock"]
-      : (isLowStock(p, info.total) ? ["warn", "Bajo el mínimo"] : ["ok", "En stock"]);
+    const pill = info.total <= 0 ? ["bad", "Sin stock"] : (isLowStock(p, info.total) ? ["warn", "Bajo el mínimo"] : ["ok", "En stock"]);
     const locs = info.loc.filter(r => Number(r.qty) !== 0).map(r => `${esc(locName(r.location_id))}: ${fmt(r.qty)}`).join(" · ");
     return `<article class="card"><div><div class="name">${esc(p.name)}</div><div class="muted sm">${locs || "Sin stock en esta selección"}</div></div>
       <div class="right"><div class="qty">${fmt(info.total)} <span class="unit">${esc(p.unit)}</span></div><span class="pill ${pill[0]}">${pill[1]}</span><button class="qrbtn" type="button" data-qr="${esc(p.id)}">Ver QR</button></div></article>`;
@@ -334,7 +321,13 @@ function bodyStock(body) {
   });
 }
 
-/* ---- Autocompletar ---- */
+/* ---- Proveedores frecuentes de 110km ---- */
+const PROVEEDORES_110KM = [
+  "DIPROLAB SPA", "SEGURYCEL", "DIVERSEY CHILE", "SPARTAN DE CHILE",
+  "ESSITY / TORK", "PROSEGURIDAD", "KARCHER CHILE", "SIALPRO",
+  "SODIMAC", "A&G INDUSTRIAL"
+];
+
 function bindAutoComplete(inputId, optionsList, nextFocusId) {
   const inp = document.getElementById(inputId);
   if (!inp) return;
@@ -362,7 +355,7 @@ function bindAutoComplete(inputId, optionsList, nextFocusId) {
 function bodyBuy(body) {
   const prodLabels = S.products.map(p => `${p.name} (${p.unit})`);
   const locLabels = S.locations.map(l => l.name);
-  const supList = S.suppliers && S.suppliers.length ? S.suppliers : PROVEEDORES_110KM;
+  const supList = S.suppliers.length ? S.suppliers.map(s => s.name) : PROVEEDORES_110KM;
 
   body.innerHTML = `
   <p class="muted sm" style="margin-top:0">Escribe las primeras letras y presiona <b>Enter</b> o <b>Tab</b> para autocompletar.</p>
@@ -430,7 +423,7 @@ function bodyBuy(body) {
   });
 }
 
-/* ---- 2. Confirmar Llegada en Planta ---- */
+/* ---- 2. Confirmar Llegada en Planta (con cantidad real y observación de diferencia) ---- */
 function bodyArrive(body) {
   const filterLoc = S.arriveLoc || "";
   const allPending = S.movs.filter(m => m.kind === "in" && m.status === "pending");
@@ -526,26 +519,10 @@ function bodyArrive(body) {
 
 /* ---- Escáner y etiquetas QR ---- */
 let scanner = null;
-const findByCode = text => {
-  const t = String(text).trim().toLowerCase();
-  return S.products.find(p => (p.sku || "").toLowerCase() === t || String(p.id).toLowerCase() === t);
-};
 async function stopScan() {
   const s = scanner; scanner = null;
   if (s) { try { await s.stop(); s.clear(); } catch (e) {} }
   const r = document.getElementById("reader"); if (r) r.style.display = "none";
-}
-async function startScan(onCode) {
-  if (typeof Html5Qrcode === "undefined") return setMsg("No se pudo cargar el escáner.", "err", "scanmsg");
-  const box = document.getElementById("reader"); if (box) box.style.display = "block";
-  const s = new Html5Qrcode("reader"); scanner = s;
-  try {
-    await s.start({ facingMode: "environment" }, { fps: 10, qrbox: { width: 240, height: 240 } },
-      async text => { if (scanner !== s) return; await stopScan(); onCode(text); }, () => {});
-  } catch (e) {
-    scanner = null; if (box) box.style.display = "none";
-    setMsg("No se pudo abrir la cámara. Permite el acceso en el navegador.", "err", "scanmsg");
-  }
 }
 async function showQR(p) {
   if (typeof QRCode === "undefined") { alert("No se pudo cargar el generador de QR."); return; }
@@ -670,7 +647,7 @@ function bodyHist(body) {
       return `<article class="card mov"><div class="dot in">${svg("in", 20)}</div>
         <div class="body"><div class="name">${esc((m.products || {}).name)} ${badge}</div><div class="muted sm">${detail}</div>
         ${m.note ? `<div class="sm" style="color:#B91C1C;font-weight:600;margin-top:2px">Motivo: ${esc(m.note)}</div>` : ""}
-        <div class="muted sm">${esc(m.user_email)} · ${esc(new Date(m.created_at).toLocaleString("es-CL", { dateStyle: "short", timeStyle: "short" }))}</div></div>
+        <div class="muted sm">${esc(m.user_email || "")} · ${esc(new Date(m.created_at).toLocaleString("es-CL", { dateStyle: "short", timeStyle: "short" }))}</div></div>
         <div class="amt in">${isPending ? "" : "+"}${fmt(m.quantity)}</div></article>`;
     }).join("")}`;
 
